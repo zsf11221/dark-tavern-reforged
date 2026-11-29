@@ -74,3 +74,97 @@
 body.touch #btnFullTop {display:none}
 #touchFullscreenOption {display:none}
 body.touch #touchFullscreenOption:not([hidden]) {display:flex}
+
+body.fullscreen-unavailable #btnFullLobby,
+body.fullscreen-unavailable #btnFullTop,
+body.fullscreen-unavailable #btnRotateFull {display:none}
+
+#rotateTip {
+  width:max-content;
+  max-width:calc(100% - 20px - var(--sal) - var(--sar));
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px 10px;
+}
+#rotateTip .rt-txt {white-space:normal}
+#rotateTip button {margin:0;padding:6px 10px}
+
+#btnTDMore {display:none}
+#tdMore {display:contents}
+#btnTDQuit {order:1}
+body.touch #tdBar {
+  width:max-content;
+  max-width:calc(100% - 16px - var(--sal) - var(--sar));
+  bottom:calc(150px + var(--sab));
+  gap:4px;
+}
+body.touch #tdBar .tdbtn {
+  min-height:44px;
+  font-size:12px;
+  padding:6px 8px;
+  margin:0;
+}
+body.touch #btnTDMore {display:block}
+body.touch #tdMore {
+  display:none;
+  position:absolute;
+  left:0;
+  bottom:calc(100% + 5px);
+  min-width:144px;
+  background:#141019;
+  border:1px solid var(--gold);
+  padding:4px;
+  gap:4px;
+}
+body.touch #tdMore.on {display:grid}
+body.touch #tdHint {display:none}
+body.touch .td-top {max-width:42vw;gap:3px}
+body.touch #tdHud .bar {width:min(96px,23vw)!important}
+body.touch #tdHud .td-hero-chip {display:none}
+body.touch #tdSummary {
+  top:calc(60px + var(--sat));
+  right:calc(8px + var(--sar));
+  max-width:min(205px,45vw);
+  padding:4px 7px;
+  pointer-events:none;
+}
+body.touch #tdSummary .ts-t {font-size:11px;letter-spacing:0}
+body.touch #tdSummary .ts-details {display:none}
+body.touch #tdBar.placing #btnTDMore {display:none}
+body.touch:has(#tdHud.on) #toast {
+  top:calc(116px + var(--sat));
+  max-width:42vw;
+  font-size:12px;
+  letter-spacing:0;
+  white-space:normal;
+  text-align:center;
+}
+body.touch:has(#tdHud.on) #prompt {
+  bottom:calc(202px + var(--sab));
+  max-width:40vw;
+  font-size:11px;
+  pointer-events:none;
+}
+@media (orientation:landscape) and (max-height:520px) {
+  body.touch #tdBar {bottom:calc(78px + var(--sab))}
+  body.touch:has(#tdHud.on) #prompt {bottom:calc(128px + var(--sab))}
+}
+
+@media (orientation:portrait) and (max-width:430px) {
+  body.touch .topbtns {gap:4px;right:calc(6px + var(--sar))}
+  body.touch .topbtns .iconbtn {width:44px;min-width:44px;height:44px;min-height:44px}
+  body.touch #btnAuto {font-size:12px;padding-inline:6px}
+  body.touch:has(#tdHud.on) .td-top {top:calc(63px + var(--sat))}
+  body.touch:has(#tdHud.on) #toast {top:calc(93px + var(--sat));left:auto;right:calc(8px + var(--sar));transform:none}
+  body.touch .stick {width:88px;height:88px;bottom:calc(12px + var(--sab))}
+  body.touch .nub {width:40px;height:40px}
+  body.touch #stickL {left:calc(10px + var(--sal))}
+  body.touch #stickR {right:calc(10px + var(--sar))}
+  body.touch #touch .tbtn {width:46px;height:46px;font-size:12px}
+  body.touch #touch #btnRoll {right:calc(50% + 4px);bottom:calc(14px + var(--sab))}
+  body.touch #touch #btnSwap {right:calc(50% - 50px);bottom:calc(14px + var(--sab))}
+  body.touch #touch #btnSkill,
+  body.touch.in-lobby #touch #btnSwap {right:calc(50% - 23px);bottom:calc(64px + var(--sab))}
+  body.touch #tdBar {bottom:calc(118px + var(--sab))}
+  body.touch:has(#tdHud.on) #prompt {bottom:calc(166px + var(--sab))}
+}

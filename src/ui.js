@@ -8,7 +8,7 @@ globalThis.initTavernSettings = ({ save, settings, ensureSaved, activeRun }) => 
     settings.quality = quality.value;
     settings.light = quality.value !== 'low';
     settings.grain = quality.value === 'high';
-    try { localStorage.setItem('dark-tavern-quality', quality.value); } catch {}
+    try { save.storage().setItem('dark-tavern-quality', quality.value); } catch {}
     document.dispatchEvent(new Event('tavern-quality'));
   });
   function operate(callback) {
@@ -58,7 +58,7 @@ globalThis.initTavernSettings = ({ save, settings, ensureSaved, activeRun }) => 
       if (activeRun()) throw Error('回到酒馆后即可备份存档。');
       ensureSaved();
       const data = save.exportText();
-      localStorage.setItem(save.backup, data);
+      save.storage().setItem(save.backup, data);
       status.textContent = '已备份当前存档。';
     } catch (error) {
       status.textContent = error.message;

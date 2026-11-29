@@ -66,9 +66,9 @@
 
     <div id="rotateTip" role="note">
       <div class="rt-ico">📱</div>
-      <div class="rt-txt">竖屏太挤啦<br>把手机横过来玩更顺手</div>
+      <div class="rt-txt">横过手机，战场看得更清楚</div>
       <button class="ghostbtn" id="btnRotateFull" style="border-color:var(--gold);color:var(--gold)">全屏横屏</button>
-      <button class="ghostbtn" id="btnRotateHide">就这样玩</button>
+      <button class="ghostbtn" id="btnRotateHide">继续竖屏</button>
     </div>
 
     <!-- 主菜单：出发营地（在画布上走动，走到营地设施前按 E 互动） -->
@@ -309,12 +309,15 @@
       <div id="tdSummary"></div>
       <div id="tdHint"></div>
       <div id="tdBar">
-        <button class="tdbtn" id="btnTDSlot">🎰 命运轮盘 · 60 金</button>
-        <button class="tdbtn" id="btnTDHero">🧍 主角强化</button>
+        <button class="tdbtn" id="btnTDMore" aria-expanded="false" aria-controls="tdMore">更多</button>
+        <div id="tdMore">
+          <button class="tdbtn" id="btnTDSlot">🎰 命运轮盘 · 60 金</button>
+          <button class="tdbtn" id="btnTDHero">🧍 主角强化</button>
+          <button class="tdbtn" id="btnTDQuit">撤退结算</button>
+        </div>
         <button class="tdbtn" id="btnTDBuild">🏗 建造 <span id="tdInvCount"></span></button>
         <button class="tdbtn" id="btnTDCancel" style="display:none;border-color:#e5484d;color:#ff9a9d">✖ 取消放置</button>
         <button class="tdbtn gold" id="btnTDNext">▶ 开始下一波</button>
-        <button class="tdbtn" id="btnTDQuit">撤退结算</button>
       </div>
     </div>
 

@@ -57,24 +57,40 @@ globalThis.TavernSave = (() => {
     return { meta, checkpoint };
   }
 
-  function exportText(storage = localStorage) {
-    const data = inspect(storage.getItem(key));
+  function storage() {
+    const platform = globalThis.wx;
+    if (typeof platform?.getStorageSync !== 'function' ||
+        typeof platform?.setStorageSync !== 'function') return globalThis.localStorage;
+    return {
+      getItem(name) {
+        // WeChat returns an empty string for a missing key.
+        const value = platform.getStorageSync(name);
+        return value === '' || value == null ? null : value;
+      },
+      setItem(name, value) {
+        platform.setStorageSync(name, value);
+      }
+    };
+  }
+
+  function exportText(adapter = storage()) {
+    const data = inspect(adapter.getItem(key));
     return JSON.stringify({ format, version, data }, null, 2);
   }
 
-  function replace(text, storage = localStorage) {
+  function replace(text, adapter = storage()) {
     const data = inspect(text);
-    const current = storage.getItem(key);
-    if (current !== null) storage.setItem(backup, current);
-    storage.setItem(key, JSON.stringify(data));
+    const current = adapter.getItem(key);
+    if (current !== null) adapter.setItem(backup, current);
+    adapter.setItem(key, JSON.stringify(data));
     return data;
   }
 
-  function restore(storage = localStorage) {
-    const previous = storage.getItem(backup);
+  function restore(adapter = storage()) {
+    const previous = adapter.getItem(backup);
     if (!previous) throw Error('尚无可恢复的备份。');
-    return replace(previous, storage);
+    return replace(previous, adapter);
   }
 
-  return Object.freeze({ key, backup, inspect, exportText, replace, restore });
+  return Object.freeze({ key, backup, storage, inspect, exportText, replace, restore });
 })();

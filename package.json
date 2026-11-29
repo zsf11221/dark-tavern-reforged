@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "baseline": "sh tools/fetch-baseline.sh",
-    "test": "node tests/boss.cjs && node tests/browser.cjs && node tests/endurance.cjs",
+    "test": "node tests/wechat.cjs && node tests/boss.cjs && node tests/browser.cjs && node tests/endurance.cjs",
     "offline": "python3 tools/offline.py"
   },
   "devDependencies": {
