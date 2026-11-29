@@ -39,13 +39,18 @@ globalThis.AbyssWatch = (() => {
     return {kind:bossKinds[rotation%bossKinds.length],cycle:1+Math.floor(rotation/bossKinds.length)};
   }
   const intro={id:'intro',name:'东门试探',hint:'小队从东侧进场',kinds:[],speed:1,hp:1,burst:1,pace:1,gap:0,spread:0};
+  const setPieces={
+    5:{id:'shieldLine',name:'骷髅盾阵',hint:'骑士举盾开路，弓手紧跟其后',kinds:['cryptGuard','boneArcher'],speed:.96,hp:1,burst:4,pace:.7,gap:.8,spread:4},
+    9:{id:'warband',name:'战酋军团',hint:'正面铁锤兽人拆塔，侧门食尸鬼突袭',kinds:['ironBrute','cryptStalker'],speed:1,hp:1,burst:4,pace:.7,gap:.7,spread:5},
+    20:{id:'dualSiege',name:'双门攻城',hint:'两门同时进攻，守住两侧防线',kinds:['ironBrute','boneArcher','cryptStalker'],speed:1.04,hp:1.04,burst:4,pace:.66,gap:.65,spread:4}
+  };
   const between=(rng,min,max)=>min+Math.floor(rng()*(max-min+1));
   function planWave(wave, previous, pickEnemy, rng = Math.random){
     const gates=available(wave);
     const remaining=previous?.remainingAssaults?.length?previous.remainingAssaults:
       assaults.filter(pattern=>wave>=6||pattern.id!=='escort');
     const pool=remaining.filter(pattern=>pattern.id!==previous?.profile.id);
-    const profile=wave<4?intro:pool[between(rng,0,pool.length-1)];
+    const profile=setPieces[wave]||(wave<4?intro:pool[between(rng,0,pool.length-1)]);
     const remainingAssaults=wave<4?[]:remaining.filter(pattern=>pattern!==profile);
     const possible=gates.filter(gate=>gate!==previous?.gates[0]);
     const main=possible.length?possible[between(rng,0,possible.length-1)]:gates[0];
@@ -63,15 +68,18 @@ globalThis.AbyssWatch = (() => {
       const slot=i%profile.burst;
       const themed=profile.kinds.length&&(slot===0||rng()<.36);
       const special=reinforcements.length&&i%5===1;
-      const kind=boss&&i===bossIndex?'BOSS':special?reinforcements[Math.floor(i/5)%reinforcements.length]:themed?profile.kinds[slot%profile.kinds.length]:pickEnemy();
+      const formationKind=profile.id==='shieldLine'||(profile.id==='warband'&&slot<2)?profile.kinds[slot%2]:null;
+      const kind=boss&&i===bossIndex?'BOSS':formationKind|| (special?reinforcements[Math.floor(i/5)%reinforcements.length]:themed?profile.kinds[slot%profile.kinds.length]:pickEnemy());
       let gate=order[pack%order.length];
       if(profile.id==='feint') gate=order[Math.min(pack,order.length-1)];
       if(profile.id==='pincer') gate=order[i%order.length];
+      if(profile.id==='warband') gate=kind==='cryptStalker'?order[1]:main;
+      if(profile.id==='dualSiege') gate=order[i%2];
       if(kind==='BOSS') gate=main;
       const gap=pace*profile.pace+((i&&slot===0)?profile.gap:0);
       entries.push({kind,gate,gap});
     }
-    return {wave,profile,gates:order,entries,remainingAssaults};
+    return {wave,profile,gates:profile.id==='dualSiege'?order.slice(0,2):order,entries,remainingAssaults};
   }
 
   function planRoute(map, tile, start, core, wave, profile, rng = Math.random){
@@ -141,8 +149,8 @@ globalThis.AbyssWatch = (() => {
     return addSegment(goal)?path:[];
   }
   const evolutions = {
-    arrow: { name: '连弦弩箭塔', detail: '射击间隔缩短 32%，弩矢多贯穿 1 个目标。', color: '#f1c676', rate: 0.68, pierce: 1 },
-    cannon: { name: '烈焰塔', detail: '扩大爆炸范围，给范围内敌人施加燃烧。', color: '#ff7956', burn: 2.6, splash: 86 },
+    arrow: { name: '连弦弩箭塔', detail: '射击间隔缩短 32%，弩矢多贯穿 1 个目标，对护盾额外造成 60% 伤害。', color: '#f1c676', rate: 0.68, pierce: 1, shieldBreak: .6 },
+    cannon: { name: '烈焰塔', detail: '大范围爆炸附带燃烧，对减速敌人额外造成 15% 爆炸伤害。', color: '#ff7956', burn: 2.6, splash: 86, slowedBonus: .15 },
     mage: { name: '寒冰塔', detail: '延长减速，短暂冻结普通敌人。', color: '#89dfeb', slow: 2.4, freeze: 0.7 },
     thunder: { name: '雷霆塔', detail: '闪电额外连锁至 4 个目标。', color: '#fcdb8d', chain: 4 },
     altar: { name: '圣光祭坛', detail: '加强水晶治疗，在光环内恢复角色护甲。', color: '#e8d9a0' },

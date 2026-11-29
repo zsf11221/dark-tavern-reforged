@@ -25,7 +25,7 @@ async function catalog(page) {
   return page.evaluate(() => ({
     heroes: HEROES.map(h => h.id),
     weapons: WEAPONS.map(w => w.name),
-    forms: Object.keys(FORMS),
+    forms: typeof FORMS==='undefined'?[]:Object.keys(FORMS),
     buildings: Object.keys(TD_DEFS),
     floorCount: TOTAL_FLOORS,
     roomsPerFloor: ROOMS_PER_FLOOR,
@@ -52,8 +52,12 @@ async function run() {
     assert.equal(baseline.heroes.length, 6);
     assert.equal(baseline.weapons.length, 34);
     assert.equal(baseline.forms.length, 8);
-    assert.deepEqual(await catalog(actual.page), baseline);
-    report.catalog = { classes: 6, weapons: baseline.weapons.length, alternateForms: 8, baseBuildings: baseline.buildings.length, floors: 10, roomsPerFloor: 6, lobbyInteractions: baseline.activities.length };
+    assert.deepEqual(await catalog(actual.page), {
+      ...baseline,
+      forms:[],
+      buildings:baseline.buildings.filter(id=>id!=='wpn')
+    });
+    report.catalog = { classes: 6, weapons: baseline.weapons.length, alternateForms: 0, baseBuildings: baseline.buildings.length-1, floors: 10, roomsPerFloor: 6, lobbyInteractions: baseline.activities.length };
     const legacy = await original.page.evaluate(() => {
       muted = true;
       META.bank = 527; META.gems = 73; META.tdBest = 12; META.ach.push('boss3');
@@ -76,12 +80,12 @@ async function run() {
     await page.locator('#v2Quality').selectOption('medium');
     const fileInput = page.locator('#v2SaveFile');
     await fileInput.setInputFiles({ name: 'v1.json', mimeType: 'application/json', buffer: Buffer.from(legacy) });
-    await page.waitForFunction(() => META.bank === 527);
+    await page.waitForFunction(() => typeof META!=='undefined'&&META.bank===527);
     const loaded = await page.evaluate(() => ({
-      bank:META.bank, gems:META.gems, best:META.tdBest, hero:CHECKPOINT.heroId, coin:CHECKPOINT.coins,
-      forge:META.startWeapon, damage:META.lv.dmg, mirror:META.mirror.hp, ach:META.ach.includes('boss3'), quality:SETTINGS.quality
+      bank:META.bank, retired:[META.gems,META.mirror,META.forms,META.mats].every(x=>x===undefined), best:META.tdBest, hero:CHECKPOINT.heroId, coin:CHECKPOINT.coins,
+      forge:META.startWeapon, ach:META.ach.includes('boss3'), quality:SETTINGS.quality
     }));
-    assert.deepEqual(loaded, { bank:527, gems:73, best:12, hero:'mage', coin:43, forge:'f_sword', damage:2, mirror:1, ach:true, quality:'medium' });
+    assert.deepEqual(loaded, { bank:527, retired:true, best:12, hero:'mage', coin:43, forge:'f_sword', ach:true, quality:'medium' });
     await page.evaluate(() => { muted=true; openSettings(); });
     await page.locator('#v2Backup').click();
     const download = page.waitForEvent('download');
@@ -100,15 +104,20 @@ async function run() {
     assert(corrupt);
     await page.evaluate(() => { savePersist(); const next=JSON.parse(TavernSave.exportText()); next.data.meta.bank=30; TavernSave.replace(JSON.stringify(next)); });
     await page.reload();
-    await page.waitForFunction(() => META.bank===30);
+    await page.waitForFunction(() => typeof META!=='undefined'&&META.bank===30);
     await page.evaluate(() => openSettings());
     await page.locator('#v2Restore').click();
-    await page.waitForFunction(() => META.bank===527);
+    await page.waitForFunction(() => typeof META!=='undefined'&&META.bank===527);
     await page.locator('#btnLobbyHeroes').click();
     assert.equal(await page.locator('#heroRosterGrid button').count(),6);
     assert(await page.locator('#heroRosterGrid button').last().isEnabled());
     await page.screenshot({ path: path.join(evidence, 'roster.png') });
     await page.locator('#btnRosterBack').click();
+    await page.locator('#btnWeaponShop').click();
+    await page.locator('#weaponShopGrid [data-weapon="铁卫长剑"]').click();
+    assert.equal(await page.locator('#weaponShopBalance').textContent(),'515 金币');
+    assert.equal(await page.locator('#weaponShopGrid [data-weapon="铁卫长剑"]').textContent(),'装备中');
+    await page.locator('#weaponShopClose').click();
     const resumed = await page.evaluate(() => {
       muted = true;
       startFromCheckpoint();
@@ -267,7 +276,10 @@ async function run() {
     });
     assert(selectedWaves.every((item,i)=>i===0||item.formation!==selectedWaves[i-1].formation));
     assert(selectedWaves.every(item=>item.kinds.includes('BOSS')===(item.wave%3===0)));
-    assert.equal(new Set(selectedWaves.map(item=>item.formation)).size,6);
+    assert.equal(new Set(selectedWaves.map(item=>item.formation)).size,9);
+    assert.equal(selectedWaves.find(item=>item.wave===5).formation,'shieldLine');
+    assert.equal(selectedWaves.find(item=>item.wave===9).formation,'warband');
+    assert.equal(selectedWaves.find(item=>item.wave===20).formation,'dualSiege');
     assert(selectedWaves.every(item=>item.intervals.length>1));
     report.waveVariation=selectedWaves;
     await page.evaluate(() => { startTD(); paused=true; P.weapon=WEAPONS[0]; SETTINGS.autoFire=false; syncAttackMode(); });

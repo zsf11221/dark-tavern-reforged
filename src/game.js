@@ -123,9 +123,7 @@ function updateBossBars(e){
 /* 通用翻滚：全角色都有——空格 / Shift / 手机「翻滚」钮触发，0.3 秒无敌，翻完接攻击有加成 */
 function tryRoll(){
   if(!G||!P||G.state!=='play'||paused||P.dead||P.rollT>0||P.freezeT>0) return;
-  /* 圣镜「无上闪避」：翻滚冷却中也能凭连翻次数立刻再翻一次 */
-  if((P.rollCd||0)>0){ if((P.chainLeft||0)>0){ P.chainLeft--; } else return; }
-  else P.chainLeft=(META.mirror&&META.mirror.roll)||0;
+  if((P.rollCd||0)>0) return;
   let dx=stickL.dx, dy=stickL.dy; const km=keysMove(); if(km.x||km.y){ dx=km.x; dy=km.y; }
   if(!dx&&!dy){ dx=Math.cos(P.face); dy=Math.sin(P.face); }
   const l=Math.hypot(dx,dy)||1;
@@ -625,7 +623,7 @@ const FLOOR_NAMES=['废弃监牢','亡者墓穴','诅咒修道院','铁链刑廊
 const TOTAL_FLOORS=10, ROOMS_PER_FLOOR=6, CHECKPOINT_FLOOR=5;
 /* 局外成长（工坊）：金币存进金库，强化对之后每一局生效；金库、已购强化与第 5 层检查点持久化到 localStorage */
 const PERSIST_KEY=TavernSave.key;
-function defaultMeta(){ return {bank:0,total:0,runs:0,lv:{hp:0,en:0,spd:0,dmg:0},mats:{iron:0,dust:0,scale:0},forged:[],startWeapon:null,best:1,won:false,tdBest:0,seen:[],ach:[],totalKills:0,bossKills:0,board:[],daily:null,weekly:null,mainClaimed:[],freeSpin:0,rest:0,keepsake:null,trial:null,title:'',skin:false,skinUnlock:false,gems:0,mirror:{hp:0,dmg:0,roll:0,revive:0,luck:0},forms:{},diff:'normal',guideDone:false}; }
+function defaultMeta(){ return {bank:0,total:0,runs:0,forged:[],startWeapon:null,best:1,won:false,tdBest:0,seen:[],ach:[],totalKills:0,bossKills:0,board:[],daily:null,weekly:null,mainClaimed:[],freeSpin:0,rest:0,keepsake:null,trial:null,title:'',skin:false,skinUnlock:false,diff:'normal',guideDone:false}; }
 let META=defaultMeta();
 let CHECKPOINT=null;
 function savePersist(){
@@ -641,8 +639,6 @@ function loadPersist(){
       META.bank=Math.max(0, Math.floor(+m.bank)||0);
       META.total=Math.max(0, Math.floor(+m.total)||0);
       META.runs=Math.max(0, Math.floor(+m.runs)||0);
-      if(m.lv) ['hp','en','spd','dmg'].forEach(k=>{ META.lv[k]=clamp(Math.floor(+m.lv[k])||0, 0, 99); });
-      if(m.mats) ['iron','dust','scale'].forEach(k=>{ META.mats[k]=Math.max(0, Math.floor(+m.mats[k])||0); });
       if(Array.isArray(m.forged)) META.forged=m.forged.filter(x=>typeof x==='string');
       if(typeof m.startWeapon==='string'&&META.forged.includes(m.startWeapon)) META.startWeapon=m.startWeapon;
       META.best=clamp(Math.floor(+m.best)||1, 1, TOTAL_FLOORS);
@@ -662,9 +658,6 @@ function loadPersist(){
       if(typeof m.trial==='string') META.trial=m.trial;
       if(typeof m.title==='string') META.title=m.title;
       META.skin=!!m.skin; META.skinUnlock=!!m.skinUnlock;
-      META.gems=Math.max(0, Math.floor(+m.gems)||0);
-      if(m.mirror&&typeof m.mirror==='object') ['hp','dmg','roll','revive','luck'].forEach(k=>{ META.mirror[k]=clamp(Math.floor(+m.mirror[k])||0,0,99); });
-      if(m.forms&&typeof m.forms==='object') Object.keys(m.forms).forEach(k=>{ if(m.forms[k]) META.forms[k]=1; });
       if(['easy','normal','hard'].includes(m.diff)) META.diff=m.diff;
       META.guideDone=!!m.guideDone;
     }
@@ -679,12 +672,6 @@ function loadPersist(){
   }catch(e){}
 }
 loadPersist();
-const SHOP=[
-  {key:'hp', ico:'❤️', name:'生命精华', per:'最大生命 +1', cost:60, max:3},
-  {key:'en', ico:'⚡', name:'能量核心', per:'最大能量 +25', cost:50, max:4},
-  {key:'spd', ico:'👢', name:'疾行之靴', per:'移动速度 +4%', cost:70, max:3},
-  {key:'dmg', ico:'🔥', name:'锋利附魔', per:'全部伤害 +5%', cost:70, max:4}
-];
 let renderQuality='high';
 try {
   const storedQuality=TavernSave.storage().getItem('dark-tavern-quality');
@@ -693,34 +680,7 @@ try {
 let storedAutoFire=false;
 try { storedAutoFire=TavernSave.storage().getItem('dark-tavern-attack-mode')==='auto'; } catch {}
 let SETTINGS={autoFire:storedAutoFire, light:renderQuality!=='low', grain:renderQuality==='high', aimAssist:false, quality:renderQuality};
-/* ================= 圣镜式局外成长（魔晶）：5 项 · 每项 2~5 级 · 价格递增 25→45→… =================
-   金币=局内货币（结算进金库买补给）；魔晶=局外货币（精英 +1 / Boss +5~8 / 过层 +2，死亡保留，只花在圣镜与武器形态上） */
-const MIRROR=[
-  {key:'hp', ico:'🩸', name:'冥血体魄', per:'最大生命 +2 / 级', max:5, costs:[25,45,70,100,140]},
-  {key:'dmg', ico:'🔥', name:'烈焰神威', per:'全部伤害 +12% / 级', max:5, costs:[25,45,70,100,140]},
-  {key:'roll', ico:'🌀', name:'无上闪避', per:'翻滚后可立刻再翻 1 次 / 级（连翻）', max:2, costs:[40,90]},
-  {key:'revive', ico:'🛡', name:'死里逃生', per:'每局抵消 1 次致命伤害并半血站起 / 级', max:3, costs:[90,160,260]},
-  {key:'luck', ico:'👑', name:'众神之傲', per:'宝箱高稀有概率提升 · 开局金币 +30 / 级', max:4, costs:[30,60,100,150]}
-];
-/* ================= 武器双形态：8 把主力武器各有形态 II，改一条核心机制而不是只加数值 ================= */
-const FORMS={
-  '破旧短弩':{form:'连珠形态', cost:60, desc:'每次开火连发 3 箭成串（单箭伤害降低），弹幕密度翻倍', apply(w){ w.pellets=3; w.dmg=Math.max(2,Math.round(w.dmg*0.55)); w.spread=0.07; }},
-  '铁卫长剑':{form:'剑气形态', cost:60, desc:'每次挥砍额外放出一道剑气远程补刀，近战也有远程手段', apply(w){ w.swordWave=1; }},
-  '连珠手弩':{form:'追猎形态', cost:80, desc:'箭矢带追踪：拐着弯咬住最近的敌人', apply(w){ w.homing=0.13; }},
-  '寒冰法杖':{form:'极寒形态', cost:80, desc:'命中 30% 触发寒霜爆裂：冻慢并打伤目标周围的怪', apply(w){ w.frostBurst=1; }},
-  '猎龙巨弩':{form:'索命形态', cost:120, desc:'重箭给目标挂索命印记（4 秒）：你的追踪弹优先咬印记目标', apply(w){ w.mark=4; }},
-  '雷电战锤':{form:'雷暴形态', cost:120, desc:'闪电链再多跳 2 个目标，怪越密电得越狠', apply(w){ w.chain=(w.chain||0)+2; }},
-  '奥术秘杖':{form:'双生形态', cost:140, desc:'每次施法双发法球（单发伤害略降），覆盖翻倍', apply(w){ w.pellets=2; w.dmg=Math.round(w.dmg*0.75); w.spread=0.09; }},
-  '群星法杖':{form:'星陨形态', cost:160, desc:'法球自带索命印记：命中挂印记，追踪弹优先咬印记目标', apply(w){ w.mark=4; }}
-};
-function applyWeaponForm(w){
-  if(!w||w.form) return w;
-  const f=FORMS[w.name];
-  if(f&&META.forms&&META.forms[w.name]){ f.apply(w); w.form=2; w.formName=f.form; }
-  return w;
-}
-/* ================= 难度：休闲 / 标准 / 挑战（营地可选，影响怪的血与打你的疼法） ================= */
-const DIFFS={ easy:{ehp:0.8, edmg:0.7, gemMul:1, label:'休闲'}, normal:{ehp:1, edmg:1, gemMul:1, label:'标准'}, hard:{ehp:1.3, edmg:1.25, gemMul:1.5, label:'挑战'} };
+const DIFFS={ easy:{ehp:0.8, edmg:0.7, label:'休闲'}, normal:{ehp:1, edmg:1, label:'标准'}, hard:{ehp:1.3, edmg:1.25, label:'挑战'} };
 function DIFF(){ return DIFFS[META.diff]||DIFFS.normal; }
 /* ================= 连斩评级：C(8+) +10%/+6% · A(25+) +26%/+18% · SSS(50+) +45%/+30%，断连 2 秒清零 ================= */
 function comboTier(){
@@ -793,48 +753,34 @@ function flockForce(e){
   const coh=scatter?-0.55:0.34;
   return {x:cx/cl*coh+sx*(scatter?2.1:1), y:cy/cl*coh+sy*(scatter?2.1:1)};
 }
-/* ================= 武器工坊：材料 + 合成配方（与冒险者工坊分开） ================= */
-const MATS=[
-  {id:'iron', name:'碎铁', ico:'⛓', color:'#b8c4cc'},
-  {id:'dust', name:'魔尘', ico:'✦', color:'#c39bff'},
-  {id:'scale', name:'龙鳞', ico:'🐉', color:'#57d977'}
-];
+/* 旧版工坊武器保留 ID，便于已购买的武器继续载入。 */
 function forgeWeapon(template){ return JSON.parse(JSON.stringify(template)); }
 const FORGE_RECIPES=[
-  {id:'f_sword', name:'熔火铁卫剑', from:'铁卫长剑 + 烈焰法杖的火芯', cost:{gold:120, iron:6, dust:2},
+  {id:'f_sword', name:'熔火铁卫剑', gold:120,
    weapon:{name:'熔火铁卫剑', dmg:15, rate:0.36, spd:0, cost:0, pellets:1, spread:0, color:'#ff8a5c', type:'melee', rar:2, len:26, arc:2.0, burn:1.6, icon:'sword', trait:'挥砍 · 燃烧 · 击退', knock:9}},
-  {id:'f_crossbow', name:'蜂巢连珠弩', from:'连珠手弩 + 蜂巢散射弩的机括', cost:{gold:180, iron:9, dust:3},
+  {id:'f_crossbow', name:'蜂巢连珠弩', gold:180,
    weapon:{name:'蜂巢连珠弩', dmg:4, rate:0.16, spd:560, cost:2, pellets:3, spread:0.22, color:'#ffb84d', type:'bow', rar:2, len:17, icon:'scatterbow', trait:'三发散射 · 连射'}},
-  {id:'f_hammer', name:'雷霆战锤·改', from:'雷电战锤 + 雷芯重铸', cost:{gold:240, iron:10, dust:5},
+  {id:'f_hammer', name:'雷霆战锤·改', gold:240,
    weapon:{name:'雷霆战锤·改', dmg:23, rate:0.58, spd:0, cost:2, pellets:1, spread:0, color:'#ffe066', type:'melee', rar:3, len:30, arc:2.4, chain:3, icon:'hammer', trait:'挥砍 · 闪电链×3 · 击退', knock:12}},
-  {id:'f_dragonbow', name:'猎龙巨弩·改', from:'猎龙巨弩 + 龙鳞弩臂', cost:{gold:300, iron:8, dust:3, scale:2},
+  {id:'f_dragonbow', name:'猎龙巨弩·改', gold:300,
    weapon:{name:'猎龙巨弩·改', dmg:36, rate:1.0, spd:940, cost:4, pellets:1, spread:0, color:'#ff5d7a', type:'bow', rar:3, len:24, pierce:99, icon:'dragonbow', trait:'贯穿全体 · 强击退', knock:16}},
-  {id:'f_arcanestaff', name:'奥术秘杖·改', from:'奥术秘杖 + 魔尘灌注', cost:{gold:340, dust:11, scale:2},
+  {id:'f_arcanestaff', name:'奥术秘杖·改', gold:340,
    weapon:{name:'奥术秘杖·改', dmg:15, rate:0.13, spd:860, cost:3, pellets:1, spread:0.01, color:'#6bf2ff', type:'staff', rar:4, len:22, pierce:99, icon:'arcanestaff', phase:true, trait:'穿墙 · 贯穿 · 极速'}},
-  {id:'f_starstaff', name:'群星龙息杖', from:'群星法杖 + 龙息法杖 + 龙鳞杖芯', cost:{gold:460, dust:14, scale:5},
+  {id:'f_starstaff', name:'群星龙息杖', gold:460,
    weapon:{name:'群星龙息杖', dmg:11, rate:0.17, spd:680, cost:2, pellets:3, spread:0.16, color:'#f5c542', type:'staff', rar:4, len:21, homing:0.09, icon:'starstaff', phase:true, trait:'穿墙 · 三发追踪'}},
-  {id:'f_axe', name:'熔火裂地斧', from:'裂地战斧 + 熔火斧刃', cost:{gold:220, iron:10, dust:3},
+  {id:'f_axe', name:'熔火裂地斧', gold:220,
    weapon:{name:'熔火裂地斧', dmg:19, rate:0.5, spd:0, cost:0, pellets:1, spread:0, color:'#ff8a5c', type:'melee', rar:3, len:26, arc:2.3, burn:1.8, icon:'axe', trait:'重劈 · 燃烧 · 强击退', knock:14}},
-  {id:'f_dagger', name:'影牙毒匕', from:'影牙匕首 + 瘟疫弯刀的毒囊', cost:{gold:200, iron:6, dust:6},
+  {id:'f_dagger', name:'影牙毒匕', gold:200,
    weapon:{name:'影牙毒匕', dmg:9, rate:0.16, spd:0, cost:0, pellets:1, spread:0, color:'#7fe8a8', type:'melee', rar:3, len:16, arc:1.4, poison:3, crit:0.3, icon:'dagger', trait:'极速连刺 · 中毒 · 高暴击'}},
-  {id:'f_spear', name:'银翼龙枪', from:'银翼长枪 + 龙鳞枪尖', cost:{gold:320, iron:9, dust:4, scale:3},
+  {id:'f_spear', name:'银翼龙枪', gold:320,
    weapon:{name:'银翼龙枪', dmg:19, rate:0.4, spd:0, cost:0, pellets:1, spread:0, color:'#cfe8ff', type:'melee', rar:3, len:40, arc:1.0, icon:'spear', trait:'超长直刺 · 击退', knock:9}},
-  {id:'f_moonwheel', name:'樱月双轮刃', from:'樱吹雪轮刃 + 月轮回旋刃', cost:{gold:300, iron:8, dust:7},
+  {id:'f_moonwheel', name:'樱月双轮刃', gold:300,
    weapon:{name:'樱月双轮刃', dmg:7, rate:0.55, spd:560, cost:4, pellets:2, spread:0.2, color:'#ffb7dd', type:'bow', rar:3, len:16, icon:'moonwheel', bounce:2, trait:'双轮齐飞 · 撞墙弹射 ×2'}},
-  {id:'f_tome', name:'雷霆虚空魔典', from:'雷霆魔典 + 虚空魔典残页', cost:{gold:420, dust:13, scale:3},
+  {id:'f_tome', name:'雷霆虚空魔典', gold:420,
    weapon:{name:'雷霆虚空魔典', dmg:14, rate:0.26, spd:660, cost:3, pellets:1, spread:0.01, color:'#c39bff', type:'staff', rar:4, len:21, icon:'voidtome', phase:true, chain:3, homing:0.05, trait:'穿墙 · 闪电链 ×3 · 微追踪'}},
-  {id:'f_phoenix', name:'凤凰龙息杖', from:'凤凰羽杖 + 龙息法杖 + 龙鳞杖芯', cost:{gold:520, dust:12, scale:6},
+  {id:'f_phoenix', name:'凤凰龙息杖', gold:520,
    weapon:{name:'凤凰龙息杖', dmg:12, rate:0.18, spd:640, cost:2, pellets:2, spread:0.09, color:'#ff9a3d', type:'staff', rar:4, len:21, icon:'phoenixstaff', phase:true, burn:3, trait:'穿墙 · 双发燃烧 · 极速'}}
 ];
-function recipeCostText(r){
-  const parts=['金币 '+r.cost.gold];
-  MATS.forEach(m=>{ if(r.cost[m.id]) parts.push(m.name+' ×'+r.cost[m.id]); });
-  return parts.join(' · ');
-}
-function canAffordRecipe(r){
-  if(META.bank<r.cost.gold) return false;
-  return MATS.every(m=>!r.cost[m.id]||META.mats[m.id]>=r.cost[m.id]);
-}
 function refreshCheckpointUI(){
   const has=!!CHECKPOINT;
   const menuBtn=document.getElementById('btnCheckpointMenu');
@@ -868,51 +814,29 @@ function newGame(heroIdx){
       bullets:[], ebullets:[], enemies:[], allies:[], pickups:[], drops:[], chests:[], parts:[], texts:[], slashes:[], rings:[], decals:[], hitmarks:[], landmarks:[],
       buffs:{crit:0.1, vamp:0, pierce:0, enRegen:1, speed:1, dmg:1, coin:1, frost:0, rate:1, luck:0, split:0, reflect:0, killEn:0, chain:0, splash:0, nova:0, meteor:0, thornDps:0, critMul:2, rollPower:0},
       buffTaken:{}, skillTaken:{}, learnedSkills:[], offerMode:'buff', novaT:6, meteorT:9, fogs:[], dying:false, revive:0, objective:null, introT:0, aiming:false,
-      combo:0, comboT:0, ambT:0, gemsEarned:0, execT:0, execBoss:null, execZoom:1, guideStep:(META.guideDone?99:0), guideT:0,
+      combo:0, comboT:0, ambT:0, execT:0, execBoss:null, execZoom:1, guideStep:(META.guideDone?99:0), guideT:0,
       map:null, rooms:[], portal:null, boss:null, buffChoices:[], startedAt:performance.now(), hitstop:0, banked:false, rerolled:false };
-  // 工坊局外成长
-  P.maxhp+=META.lv.hp; P.hp=P.maxhp;
-  P.maxen+=META.lv.en*25; P.energy=P.maxen;
-  P.speed*=1+0.04*META.lv.spd;
-  G.buffs.dmg*=1+0.05*META.lv.dmg;
-  /* 圣镜局外成长（魔晶）：生命 +2/级 · 伤害 +12%/级 · 死里逃生次数 · 众神之傲（幸运+开局金币） */
-  P.maxhp+=(META.mirror.hp||0)*2; P.hp=P.maxhp;
-  G.buffs.dmg*=1+0.12*(META.mirror.dmg||0);
-  G.buffs.luck+=(META.mirror.luck||0)*0.6;
-  G.mirrorRevive=META.mirror.revive||0;
-  if(META.mirror.luck){ G.coins+=30*META.mirror.luck; G.coinTotal+=30*META.mirror.luck; }
-  // 武器工坊：设为开局武器的合成武器直接带进地牢
-  if(META.startWeapon){ const rec=FORGE_RECIPES.find(r=>r.id===META.startWeapon); if(rec) P.weapon=forgeWeapon(rec.weapon); }
-  if(DAILY_RUN){ const dm=dailyMod(); if(dm.id==='gold')G.buffs.coin*=1.5; else if(dm.id==='vamp')G.buffs.vamp+=0.2; else if(dm.id==='power')G.buffs.dmg*=1.15; else if(dm.id==='haste')G.buffs.speed*=1.1; const dw=dailyWeapon(); if(dw) P.weapon=JSON.parse(JSON.stringify(dw)); }
+  P.weapon=forgeWeapon(startingWeapon());
+  if(DAILY_RUN){
+    const dm=dailyMod();
+    if(dm.id==='gold') G.buffs.coin*=1.5;
+    if(dm.id==='vamp') G.buffs.vamp+=.2;
+    if(dm.id==='power') G.buffs.dmg*=1.15;
+    if(dm.id==='haste') G.buffs.speed*=1.1;
+  }
   /* 篝火休整增益（营地篝火休整区）：只生效一局 */
   if(META.rest){ META.rest=0; P.maxhp+=2; P.hp=P.maxhp; P.maxen+=60; P.energy=P.maxen; savePersist(); setTimeout(()=>showToast('🔥 休整充足：本局生命 +2 · 能量 +60'),600); }
-  /* 训练假人试用武器（营地篝火区选的）：只生效一局 */
-  if(!DAILY_RUN && META.trial){ const tw=WEAPONS.find(w=>w.name===META.trial); META.trial=null; savePersist(); if(tw){ P.weapon=JSON.parse(JSON.stringify(tw)); setTimeout(()=>showToast('🎯 试用武器：'+tw.name+'（本局）'),700); } }
-  /* 死亡保留（上一局倒下时留下的）：保留的一把武器 / 一个天赋带进本局，只生效一次 */
-  if(META.keepsake){ const ks=META.keepsake; META.keepsake=null; savePersist();
-    if(ks.type==='weapon'&&ks.weapon){ P.weapon=JSON.parse(JSON.stringify(ks.weapon)); setTimeout(()=>showToast('🕯 上一局保留的武器：'+ks.weapon.name),800); }
-    else if(ks.type==='buff'){ const b=BUFFS.find(x=>x.id===ks.id); if(b){ b.apply(); G.buffTaken[b.id]=(G.buffTaken[b.id]||0)+1; setTimeout(()=>showToast('🕯 上一局保留的天赋：'+b.name),800); } } }
+  if(META.keepsake?.type==='buff'){
+    const buff=BUFFS.find(x=>x.id===META.keepsake.id);
+    if(buff){ buff.apply(); G.buffTaken[buff.id]=1; }
+  }
+  META.keepsake=null;
   /* 成就永久天赋奖励：深入地牢→移速 +5%，武器收藏家→暴击 +5% */
   if(META.ach.includes('f5')) G.buffs.speed*=1.05;
   if(META.ach.includes('dex15')) G.buffs.crit+=0.05;
-  applyWeaponForm(P.weapon); /* 开局武器若已解锁形态 II，自动以形态 II 出战 */
   seenWeapon(P.weapon.name);
   genFloor();
   updateHUD(); updateBuffBar();
-}
-
-function rollWeapon(minRar){
-  const luck=G?G.buffs.luck:0;
-  const floor=G?G.floor:1;
-  const tier=w=>w.minFloor||[1,1,3,5,8][w.rar]||1;
-  let pool=WEAPONS.filter(w=>w.rar>0&&tier(w)<=floor&&(!w.achLock||META.ach.includes(w.achLock)));
-  if(!pool.length) pool=WEAPONS.filter(w=>w.rar>0);
-  /* 改变玩法的三把（回旋刃 / 穿界法杖 / 唤灵魔典）权重只有普通武器的 1/4，爆率低才有惊喜 */
-  const wpool=[]; pool.forEach(w=>{ const n=w.special?1:4; for(let i=0;i<n;i++) wpool.push(w); });
-  let w=pick(wpool);
-  if(luck>0 && Math.random()<0.45) { const hi=pool.filter(x=>x.rar>=3); if(hi.length) w=pick(hi); }
-  if(minRar && w.rar<minRar) { const hi=pool.filter(x=>x.rar>=minRar); if(hi.length) w=pick(hi); }
-  return TavernInventory.imbue(applyWeaponForm(JSON.parse(JSON.stringify(w))));
 }
 
 /* ================= 地图生成 ================= */
@@ -967,7 +891,7 @@ function genFloor(){
   G.map={W,H,tiles,tileHp,corr,links}; G.rooms=rooms; G.decos=decos; G.threats=[]; G.bossCast=null; P.freezeT=0;
   G.bullets=[];G.ebullets=[];G.enemies=[];G.pickups=[];G.drops=[];G.chests=[];G.parts=[];G.texts=[];G.slashes=[];G.rings=[];G.decals=[];G.hitmarks=[];
   if(!G.allies) G.allies=[];
-  G.boss=null;
+  G.boss=null; G.fogs=[];
   /* 每层标志性元素：一眼认出在哪一层（藤蔓 / 冰晶 / 水洼 / 暗影火盆 / 金柱 / 岩浆裂缝 / 霜墓 / 血坛 / 虚空裂口 / 王座骨堆） */
   G.landmarks=[];
   { const lk=['vine','ice','water','shadow','gold','lava','frost','blood','void','bone'][G.floor-1]||'vine';
@@ -986,6 +910,18 @@ function genFloor(){
   { const cand=rooms.filter(r=>r.id!==0&&r.id!==far.id);
     const order=['chest','shop','challenge','wish','hidden'];
     cand.forEach((r,i)=>{ let sp=order[(i+G.floor-1)%order.length]; if(sp==='hidden'&&G.floor<2) sp='chest'; r.special=sp; }); }
+  if(G.floor===1||G.floor===4||G.floor===7||G.floor===9){
+    const branches=rooms.filter(r=>r.id!==0&&r.id!==far.id);
+    for(const r of branches) if(r.special==='shop'||r.special==='challenge') r.special='chest';
+    if(branches[0]) branches[0].special='respite';
+    if(branches[1]&&G.floor!==9) branches[1].special='challenge';
+    if(G.floor===9){
+      rooms[0].special='respite';
+      if(branches[0]) branches[0].special='chest';
+      G.merchant={x:P.x+TILE,y:P.y,room:0,used:false};
+      G.pickups.push({kind:'heart',x:P.x-TILE,y:P.y,vx:0,vy:0,t:0});
+    }
+  }
   rooms.forEach((r,i)=>{
     if(i===0) return;
     if(isBossFloor && r.id===far.id){
@@ -1007,9 +943,8 @@ function genFloor(){
       ? (r.id===far.id?3:1+(i%2)) /* 第 1 层缓坡：每房 1~2 只、出口房 3 只，伤害还减半（hurtPlayer） */
       : Math.min(12, irnd(3,5)+Math.floor((G.floor-1)*0.9));
     /* 新手第一局缓冲：第 1 层前两间战斗房只放 1 只怪，各放 1 个血包，第一间再放一把武器先学换武器 */
-    if(G.floor===1&&G.combatSeen<2){ n=1; G.combatSeen++; G.pickups.push({kind:'heart',x:(r.cx+0.5)*TILE,y:(r.cy+0.5)*TILE,vx:0,vy:0,t:0}); if(G.combatSeen===1) dropWeapon((r.cx+1.5)*TILE,(r.cy+0.5)*TILE,0); }
     if(r.special==='chest') n=Math.min(n,1);
-    if(r.special==='hidden') n=0;
+    if(r.special==='hidden'||r.special==='respite') n=0;
     if(r.special==='challenge') n+=(G.floor===1?1:3);
     for(let k=0;k<n;k++){
       const fx=(k+0.5)/Math.max(1,n);
@@ -1018,13 +953,15 @@ function genFloor(){
     }
     if(r.special==='chest'){ G.chests.push({x:(r.cx-1)*TILE,y:(r.y+r.h-1.2)*TILE,room:r.id,opened:false,t:0},{x:(r.cx+1.5)*TILE,y:(r.y+r.h-1.2)*TILE,room:r.id,opened:false,t:2}); }
     if(r.special==='hidden'){ G.chests.push({x:(r.cx+0.5)*TILE,y:(r.cy+0.5)*TILE,room:r.id,opened:false,t:0}); G.pickups.push({kind:'heart',x:(r.cx-1)*TILE,y:(r.cy+0.5)*TILE,vx:0,vy:0,t:0}); }
-    if(r.special==='shop'){ G.merchant={x:(r.cx+0.5)*TILE,y:(r.cy+0.5)*TILE,room:r.id,used:false}; }
+    if(r.special==='respite') G.chests.push({x:r.cx*TILE,y:(r.cy+1)*TILE,room:r.id,opened:false,t:0});
+    if(r.special==='shop'||r.special==='respite'){ G.merchant={x:(r.cx+0.5)*TILE,y:(r.cy+0.5)*TILE,room:r.id,used:false}; }
     if(r.special==='wish'){ G.pool={x:(r.cx+0.5)*TILE,y:(r.cy+0.5)*TILE,room:r.id,used:false}; }
     if(r.special==='challenge'){ const es=G.enemies.filter(e=>e.room===r.id&&!e.dead); if(es.length){ const e=es[es.length-1]; if(!e.elite){ e.elite=true; e.hp*=2.6; e.maxhp*=2.6; e.r*=1.3; } } }
     if(Math.random()<0.55) G.chests.push({x:(r.cx+0.5)*TILE, y:(r.y+r.h-1.2)*TILE, room:r.id, opened:false, t:rnd(0,6)});
   });
   // 房间里散落少量金币/能量
   setupObjective(far);
+  if(G.floor===4||G.floor===7) addText(P.x,P.y-35,'小地图：青色补给 · 橙色精英','#ffe4a6');
   showToast('第 '+G.floor+' / '+TOTAL_FLOORS+' 层 · '+FLOOR_NAMES[G.floor-1]);
 }
 /* ================= 每层小目标：限时清房 / 守点 30 秒 / 护送灵体 ================= */
@@ -1042,16 +979,15 @@ function setupObjective(far){
 }
 function objDesc(){
   const o=G.objective; if(!o) return '';
-  if(o.type==='timed') return '限时清房：'+(o.started?Math.max(0,o.t.ceil(o.t))+' 秒内':'走进目标房间开始计时，35 秒内')+'清空标记房间，奖励宝箱';
+  if(o.type==='timed') return '限时清房：'+(o.started?Math.max(0,Math.ceil(o.t))+' 秒内':'走进目标房间开始计时，35 秒内')+'清空标记房间，奖励宝箱';
   if(o.type==='defend') return '守点：站在金色法阵里累计 '+(o.need)+' 秒（已 '+Math.floor(o.prog)+' 秒），怪会不断来扰';
   return '护送：带灵体到出口房，别让它被怪打散（灵体血 '+Math.max(0,Math.ceil(o.npc.hp))+'）';
 }
 function objReward(){
   const o=G.objective; o.done=true;
-  G.coins+=30+G.floor*6; G.coinTotal+=30+G.floor*6;
-  dropWeapon(P.x+24,P.y,2);
+  P.armor=P.maxar;
   G.chests.push({x:P.x-24,y:P.y,room:roomAt(P.x,P.y)>=0?roomAt(P.x,P.y):0,opened:false,t:0});
-  showToast('✦ 小目标完成！奖励金币 + 一把稀有武器 + 宝箱'); sfx.level(); updateHUD();
+  showToast('✦ 小目标完成！护甲回满，获得补给箱'); sfx.level(); updateHUD();
 }
 function updateObjective(dt){
   const o=G.objective; if(!o||o.done) return;
@@ -1147,6 +1083,7 @@ function spawnEnemy(kind,x,y,room,boss=false){
     pounceCd:rnd(1,2.4), pounceT:0, pounceDx:0, pounceDy:0, enraged:false};
   /* 词缀（第 2 层起）：分裂 / 瞬移 / 回血，头顶带标记、血条常驻；
      瘟疫祭司固定是「刷怪源」——会不停生小怪，一眼可辨，要先打它 */
+  if(kind==='cryptGuard'&&G.wavePlan?.profile.id==='shieldLine') e.shieldHp=e.maxhp*.3;
   if(kind==='priest') e.affix='source';
   else if(!boss&&G.floor>=2&&kind!=='boss'&&Math.random()<0.20) e.affix=pick(['split','blink','regen','rage','shield']);
   if(elite&&!e.affix&&kind!=='boss') e.affix=pick(['split','blink','regen','rage','shield']); /* 精英必带词缀，星标+词缀一眼可辨 */
@@ -1172,7 +1109,7 @@ function spawnBoss(x,y){
   const e=spawnEnemy('boss',x,y,G.portal.room);
   /* 终局 Boss：金骷髅弓箭手——金骷髅头、深蓝长袍金甲、青光长弓，三连射 / 穿透箭 / 召唤骷髅 */
   e.hp*=1.22; e.maxhp=e.hp; e.dmg*=1.2;
-  e.bossType='archer'; e.name='金骷髅神射手 · 骨瞳'; e.bossDrop='王座审判者'; e.skillCd=2.2; e.skillIdx=0; G.boss=e;
+  e.bossType='archer'; e.name='金骷髅神射手 · 骨瞳'; e.skillCd=2.2; e.skillIdx=0; G.boss=e;
   document.getElementById('bossName').innerHTML='<img class="ico" src="data:image/png;base64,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" alt=""> '+e.name;
 }
 
@@ -1354,16 +1291,12 @@ function killEnemy(e){
   }
   if(e.ritualOwner) P.energy=Math.min(P.maxen,P.energy+6);
   runeDeath(e);
-  if(!G.td){ META.totalKills++; dailyProg('kills',1); if(e.elite) dailyProg('elite',1); }
+  if(!G.td&&!e.ritualOwner){ META.totalKills++; dailyProg('kills',1); if(e.elite) dailyProg('elite',1); }
   if(G.buffs.killEn) P.energy=Math.min(P.maxen,P.energy+G.buffs.killEn);
-  if(e.miniBoss){ META.bossKills++;
-    /* 具名 Boss 专属掉落：蛮王掉雷电战锤 / 蛤蟆王掉影牙毒匕 / 飞龙掉凤凰羽杖，没设专属的才随机史诗 */
-    const spec=e.bossDrop?WEAPONS.find(w=>w.name===e.bossDrop):null;
-    if(spec) G.drops.push({x:e.x-26,y:e.y,w:JSON.parse(JSON.stringify(spec)),t:0}); else dropWeapon(e.x,e.y,3);
-    G.chests.push({x:e.x+28,y:e.y,room:e.room,opened:false,t:0}); for(let mi=0;mi<8;mi++) G.pickups.push({kind:'coin',x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),vx:rnd(-70,70),vy:rnd(-70,70),t:0}); showToast(e.name+' 倒下！掉落专属武器「'+(spec?spec.name:'史诗武器')+'」+ 宝箱'); document.getElementById('bossBar').classList.remove('on'); if(G.boss===e) G.boss=null; MUS.mode='dungeon'; checkAch(); savePersist(); }
-  if(e.kind==='boss'&&!G.td){ META.bossKills++; checkAch();
-    const spec2=e.bossDrop?WEAPONS.find(w=>w.name===e.bossDrop):null;
-    if(spec2) G.drops.push({x:e.x-26,y:e.y,w:JSON.parse(JSON.stringify(spec2)),t:0}); }
+  if(e.miniBoss||e.kind==='boss'){
+    META.bossKills++;
+    checkAch();
+  }
   /* 唤灵魔典：击杀有概率唤出小灵兽助战（最多 2 只，活 25 秒） */
   if(!G.td && P.weapon.summon && G.allies && G.allies.filter(a=>!a.dead).length<2 && Math.random()<0.45){
     G.allies.push({kind:'imp', x:e.x, y:e.y, r:10, hp:26, maxhp:26, atkCd:0, dead:false, lifeT:25, phase:rnd(0,6)});
@@ -1371,10 +1304,6 @@ function killEnemy(e){
   }
   /* 词缀「分裂」：死了还要再裂出两只小史莱姆（精英裂得更壮） */
   if(e.affix==='split'&&!G.td){ for(let si=0;si<2;si++){ const s=spawnEnemy('slime',e.x+rnd(-18,18),e.y+rnd(-18,18),e.room); s.active=true; s.roomActive=true; s.affix=null; if(e.elite){ s.hp*=1.6; s.maxhp*=1.6; } } addText(e.x,e.y-22,'分裂！','#7fe8a8'); }
-  /* 魔晶（局外货币）：精英 +1、Boss +5~8，本局先记账，结算时入账，死亡也保留 */
-  if(e.elite) G.gemsEarned=(G.gemsEarned||0)+1;
-  if(e.miniBoss) G.gemsEarned=(G.gemsEarned||0)+5;
-  if(e.kind==='boss') G.gemsEarned=(G.gemsEarned||0)+8;
   sfx.die();
   /* 死亡动态：白色灵魂剪影从尸体里升起、缩小、歪倒消散，不再是瞬间消失 */
   G.parts.push({kind:'ghost',ekind:e.kind,x:e.x,y:e.y,vx:rnd(-5,5),vy:-54,t:0.42,max:0.42,S:(e.kind==='boss'?2.9:(e.kind==='slimeBig'?2.7:(e.kind==='orc'?2.5:(e.kind==='spider'||e.kind==='bat'?2.1:2.25))))*(e.elite?1.22:1),flip:Math.random()<0.5?-1:1});
@@ -1390,22 +1319,17 @@ function killEnemy(e){
   cam.shake=Math.min(cam.shake+(e.kind==='boss'?9:2.5),10);
   if(G.buffs.vamp>0 && Math.random()<G.buffs.vamp && P.hp<P.maxhp){ P.hp++; addText(P.x,P.y-24,'+1','#57d977'); }
   // 掉落
-  const coinN=e.ritualOwner?0:Math.round(irnd(1,3)*G.buffs.coin*(e.elite?4:1)*(e.kind==='boss'?30:1));
-  for(let i=0;i<Math.min(coinN,10);i++) G.pickups.push({kind:'coin',x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),vx:rnd(-60,60),vy:rnd(-60,60),t:0});
+  const coinN=e.ritualOwner?0:Math.round(irnd(2,4)*G.buffs.coin*(e.kind==='boss'?12:e.miniBoss?7:e.elite?4:1));
+  const piles=Math.min(coinN,6);
+  for(let i=0;i<piles;i++) G.pickups.push({kind:'coin',amount:Math.floor(coinN/piles)+Number(i<coinN%piles),owner:e,x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),vx:rnd(-60,60),vy:rnd(-60,60),t:0});
   if(!e.ritualOwner&&Math.random()<0.5) G.pickups.push({kind:'energy',x:e.x+rnd(-12,12),y:e.y+rnd(-12,12),vx:rnd(-50,50),vy:rnd(-50,50),t:0});
   if(!e.ritualOwner&&Math.random()<0.07) G.pickups.push({kind:'heart',x:e.x,y:e.y,vx:0,vy:0,t:0});
-  /* 材料掉落（武器工坊合成用）：碎铁常见、魔尘稀有、龙鳞只在深层/精英/Boss */
-  const matRoll=(idx,ch)=>{ if(!e.ritualOwner&&Math.random()<ch) G.pickups.push({kind:'mat'+idx,x:e.x+rnd(-12,12),y:e.y+rnd(-12,12),vx:rnd(-50,50),vy:rnd(-50,50),t:0}); };
-  if(e.kind==='boss'){ matRoll(0,1); matRoll(1,1); matRoll(2,1); matRoll(2,1); }
-  else if(e.elite){ matRoll(0,0.8); matRoll(1,0.5); matRoll(2,0.3); matRoll(2,0.45); } /* 精英额外掉好材料：龙鳞概率叠加 */
-  else { matRoll(0,0.18); matRoll(1,0.10); if(G.floor>=6) matRoll(2,0.05); }
-  if(e.elite && Math.random()<0.7) dropWeapon(e.x,e.y,2);
   if(e.kind==='boss'){ onBossDown(); }
   // 房间清空判定
   const room=G.rooms[e.room];
   if(room && !room.cleared && G.enemies.every(o=>o.room!==e.room||o.dead)){
     room.cleared=true;
-    if(room.special==='challenge'&&!G.td){ dropWeapon(e.x,e.y-10,2); G.chests.push({x:e.x+22,y:e.y,room:room.id,opened:false,t:0}); addText(P.x,P.y-56,'挑战房奖励！','#ffd94d'); }
+    if(room.special==='challenge'&&!G.td){ G.chests.push({x:e.x+22,y:e.y,room:room.id,opened:false,t:0}); addText(P.x,P.y-56,'挑战房奖励！','#ffd94d'); }
     if(Math.random()<0.6 && !G.chests.some(c=>c.room===room.id))
       G.chests.push({x:e.x,y:e.y,room:room.id,opened:false,t:0});
     addText(P.x,P.y-40,'房间清空！','#f5c542');
@@ -1418,14 +1342,26 @@ function killEnemy(e){
   }
   updateHUD();
 }
-function dropWeapon(x,y,minRar){
-  const w=rollWeapon(minRar||0);
-  G.drops.push({x,y,w,t:0});
+function collectDungeonGold(amount){
+  G.coins+=amount;
+  G.coinTotal+=amount;
+  META.bank+=amount;
+  META.total+=amount;
+  savePersist();
+  sfx.coin();
 }
 function onBossDown(){
-  document.getElementById('bossBar').classList.remove('on');
-  setTimeout(()=>{ if(G&&G.state==='play') endGame(true); },900);
-  for(let i=0;i<6;i++) G.pickups.push({kind:'coin',x:G.boss.x+rnd(-40,40),y:G.boss.y+rnd(-40,40),vx:rnd(-90,90),vy:rnd(-90,90),t:0});
+  $('bossBar').classList.remove('on');
+  const run=G;
+  setTimeout(()=>{
+    if(G!==run||G.state!=='play') return;
+    G.pickups=G.pickups.filter(pk=>{
+      if(pk.kind!=='coin'||pk.owner!==G.boss) return true;
+      collectDungeonGold(pk.amount);
+      return false;
+    });
+    endGame(true);
+  },900);
 }
 function hurtPlayer(dmg){
   if(P.invuln>0||P.rollT>0||G.state!=='play'||G.dying) return;
@@ -1454,10 +1390,8 @@ function hurtPlayer(dmg){
   if(P.armor>0){ const take=Math.min(P.armor,dmg); P.armor-=take; dmg-=take; }
   if(dmg>0) P.hp-=dmg;
   if(P.hp<=0){ P.hp=0;
-    /* 圣镜「死里逃生」：致命伤害被圣镜挡下，半血站起（每局按圣镜等级给次数） */
-    if(!G.td && (G.mirrorRevive||0)>0){ G.mirrorRevive--; P.hp=Math.ceil(P.maxhp/2); P.armor=P.maxar; P.invuln=2; addRing(P.x,P.y,'#c39bff',64); burst(P.x,P.y,22,'#c39bff'); showToast('🪞 死里逃生！圣镜替你挡下致命一击（剩 '+G.mirrorRevive+' 次）'); sfx.level(); }
     /* 天赋已满改给的「复活机会」：倒下时自动消耗一次，半血站起来 */
-    else if(!G.td && G.revive>0){ G.revive--; P.hp=Math.ceil(P.maxhp/2); P.armor=P.maxar; P.invuln=2; addRing(P.x,P.y,'#ffd94d',60); burst(P.x,P.y,20,'#ffd94d'); showToast('✦ 复活机会生效！半血站起来了'); sfx.level(); }
+    if(!G.td && G.revive>0){ G.revive--; P.hp=Math.ceil(P.maxhp/2); P.armor=P.maxar; P.invuln=2; addRing(P.x,P.y,'#ffd94d',60); burst(P.x,P.y,20,'#ffd94d'); showToast('✦ 复活机会生效！半血站起来了'); sfx.level(); }
     else if(G.td){ tdPlayerDown(); }
     else if(!G.dying){ /* 死亡动作：先倒地化光演 0.7 秒，再出结算——不再是瞬间弹面板 */
       G.dying=true; P.deadAnim=0.7;
@@ -1705,14 +1639,42 @@ function syncBossSpellHud(){
   $('bossCastProgress').style.transform='scaleX('+progress+')';
 }
 function bossAI(e,dt,d,a){
-  if(G.bossCast?.boss===e||readyBossArenaSpell(e,dt)) return {x:0,y:0};
+  if(G.bossCast?.boss===e) return {x:0,y:0};
   let mx=0,my=0;
   e.skillCd=(e.skillCd==null?2.4:e.skillCd)-dt;
   const roomMinions=()=>G.enemies.filter(o=>!o.dead&&o.room===e.room).length;
   /* 冲锋 / 俯冲共用：dashT 期间沿 dash 方向高速直冲，撞到人更疼 */
-  if((e.dashT||0)>0){ e.dashT-=dt; moveEntity(e,e.dashDx*(e.dashSpd||430)*dt,e.dashDy*(e.dashSpd||430)*dt);
+  if((e.recoverT||0)>0){ e.recoverT-=dt; return {x:0,y:0}; }
+  if(e.aimedAttack){
+    const attack=e.aimedAttack;
+    attack.t-=dt;
+    if(attack.t>0) return {x:0,y:0};
+    e.aimedAttack=null;
+    if(attack.type==='dash'){
+      e.dashT=.48; e.dashSpd=e.bossType==='serpent'?540:440;
+      e.dashDx=Math.cos(attack.angle); e.dashDy=Math.sin(attack.angle);
+    }else{
+      const angle=attack.angle;
+      G.ebullets.push({x:e.x,y:e.y,vx:Math.cos(angle)*540,vy:Math.sin(angle)*540,dmg:2.5,r:8,color:'#bfe0ff',life:2.6,breakCover:attack.breakCover});
+      e.recoverT=.65;
+    }
+    return {x:0,y:0};
+  }
+  if((e.dashT||0)>0){
+    e.dashT-=dt;
+    const step=(e.dashSpd||430)*dt, oldX=e.x, oldY=e.y;
+    moveEntity(e,e.dashDx*step,e.dashDy*step);
+    if(e.bossType==='orc'&&Math.hypot(e.x-oldX,e.y-oldY)<step*.5){
+      const x=e.x+e.dashDx*(e.r+12), y=e.y+e.dashDy*(e.r+12);
+      if(tileAt(x,y)===2) damageTile(x,y,32);
+      e.dashT=0;
+      e.staggerT=1.3;
+      addText(e.x,e.y-e.r-24,'撞晕 · 趁现在！','#ffdf99');
+    }
+    if(e.bossType==='serpent'&&e.dashT<=0) e.recoverT=.9;
     if(d<e.r+P.r+3&&e.atkCd<=0){ e.atkCd=0.9; hurtPlayer(2); addText(P.x,P.y-30,'被撞飞！','#ff8a8a',13); }
     return {x:0,y:0}; }
+  if(!(e.leapT>0)&&readyBossArenaSpell(e,dt)) return {x:0,y:0};
   if(e.bossType==='orc'){
     /* 兽人蛮王：灰绿大兽人抡铁锤——重锤砸地 / 冲锋 / 血少狂怒 */
     if(!e.enraged&&e.hp<e.maxhp*0.4){ e.enraged=true; e.spd*=1.4; addText(e.x,e.y-e.r-24,'蛮王狂怒！速度大涨','#ff5d5d',16); burst(e.x,e.y,14,'#ff5d5d'); sfx.boss(); }
@@ -1724,13 +1686,14 @@ function bossAI(e,dt,d,a){
         burst(e.x,e.y+8,18,'#c9a06a'); cam.shake=Math.min(cam.shake+6,11); G.hitstop=Math.max(G.hitstop,0.08); beep(90,0.3,'sawtooth',0.09,-40);
         if(d<108) hurtPlayer(2);
       } else { /* 冲锋 */
-        e.dashT=0.5; e.dashSpd=440; e.dashDx=Math.cos(a); e.dashDy=Math.sin(a);
+        e.aimedAttack={type:'dash',angle:a,t:.75,length:215};
         addText(e.x,e.y-e.r-22,'蛮王冲锋！','#ffb84d',15); burst(e.x,e.y,8,'#cfc8bd');
       } }
   } else if(e.bossType==='toad'){
     /* 巨蛤蟆：一跳一跳地逼近——跳压 / 舌头抓人 / 喷毒液 / 召唤小蛤蟆 */
     if((e.leapT||0)>0){ e.leapT-=dt; const lt=Math.max(0.12,e.leapT); moveEntity(e,(e.leapX-e.x)/lt*dt*1.6,(e.leapY-e.y)/lt*dt*1.6);
       if(e.leapT<=0){ addRing(e.x,e.y,'#8ee06a',96); burst(e.x,e.y,16,'#9aa48e'); cam.shake=Math.min(cam.shake+5,10); beep(110,0.24,'sawtooth',0.08,-50);
+        G.fogs.push({x:e.x,y:e.y,r:60,t:3.4,tick:0}); e.recoverT=1;
         addText(e.x,e.y-e.r-20,'跳压落地！','#8ee06a',14); if(Math.hypot(P.x-e.x,P.y-e.y)<98) hurtPlayer(2); }
       return {x:0,y:0}; }
     e.hopT=(e.hopT||0)-dt;
@@ -1738,7 +1701,7 @@ function bossAI(e,dt,d,a){
     if((e.hopMoveT||0)>0){ e.hopMoveT-=dt; mx=e.hopDx*2.3; my=e.hopDy*2.3; }
     bossContact(e,dt,d);
     if(e.skillCd<=0){ e.skillCd=rnd(2.4,3.3); const idx=(e.skillIdx||0)%4; e.skillIdx=(e.skillIdx||0)+1;
-      if(idx===0){ e.leapT=0.55; e.leapX=P.x; e.leapY=P.y; addText(e.x,e.y-e.r-22,'蛤蟆跳压！快躲开','#8ee06a',15); addRing(P.x,P.y,'#e5484d',60); }
+      if(idx===0){ e.leapT=0.72; e.leapX=P.x; e.leapY=P.y; addText(e.x,e.y-e.r-22,'蛤蟆跳压！快躲开','#8ee06a',15); }
       else if(idx===1){ /* 舌头抓人：把玩家拽到蛤蟆嘴边 */
         if(d>70&&d<245){ G.parts.push({kind:'tongue',x:e.x,y:e.y-6,x2:P.x,y2:P.y-4,t:0.22,max:0.22});
           const pull=Math.min(d-42,95);
@@ -1753,7 +1716,7 @@ function bossAI(e,dt,d,a){
     if(d>e.r+P.r+16){ mx=Math.cos(a)+Math.cos(a+Math.PI/2)*wob*0.5; my=Math.sin(a)+Math.sin(a+Math.PI/2)*wob*0.5; const l=Math.hypot(mx,my)||1; mx/=l; my/=l; }
     bossContact(e,dt,d);
     if(e.skillCd<=0){ e.skillCd=rnd(2.5,3.4); const idx=(e.skillIdx||0)%3; e.skillIdx=(e.skillIdx||0)+1;
-      if(idx===0){ e.dashT=0.46; e.dashSpd=540; e.dashDx=Math.cos(a); e.dashDy=Math.sin(a); addText(e.x,e.y-e.r-22,'飞龙俯冲！','#7fd8ff',15); burst(e.x,e.y,8,'#bfe0ff'); }
+      if(idx===0){ e.aimedAttack={type:'dash',angle:a,t:.8,length:255}; addText(e.x,e.y-e.r-22,'飞龙俯冲！','#7fd8ff',15); burst(e.x,e.y,8,'#bfe0ff'); }
       else if(idx===1){ if(!G.fogs) G.fogs=[]; G.fogs.push({x:P.x+rnd(-30,30),y:P.y+rnd(-30,30),r:64,t:5,tick:0}); addText(e.x,e.y-e.r-22,'喷毒雾！','#8ee06a',14);
         for(let i=0;i<3;i++){ const aa=a+rnd(-0.25,0.25); G.ebullets.push({x:e.x,y:e.y-8,vx:Math.cos(aa)*230,vy:Math.sin(aa)*230,dmg:1,r:6,color:'#8ee06a',life:2.2,kind:'poison'}); } }
       else { bossSummon(e,'fly',2,9); const pa=Math.atan2(P.y-e.y,P.x-e.x); moveEntity(P,Math.cos(pa)*34,Math.sin(pa)*34); addText(e.x,e.y-e.r-22,'召唤狂风！','#7fd8ff',14); burst(P.x,P.y,10,'#bfe0ff'); } }
@@ -1766,7 +1729,11 @@ function bossAI(e,dt,d,a){
       if(e.burstT<=0){ e.burstT=0.16; e.burstN--; G.ebullets.push({x:e.x,y:e.y-10,vx:Math.cos(a)*345,vy:Math.sin(a)*345,dmg:1,r:5,color:'#7fe8ff',life:3}); beep(520,0.06,'square',0.025,-180); } }
     if(e.skillCd<=0){ e.skillCd=rnd(2.4,3.3); const idx=(e.skillIdx||0)%3; e.skillIdx=(e.skillIdx||0)+1;
       if(idx===0){ e.burstN=3; e.burstT=0; addText(e.x,e.y-e.r-22,'三连射！','#7fe8ff',14); }
-      else if(idx===1){ G.ebullets.push({x:e.x,y:e.y-10,vx:Math.cos(a)*540,vy:Math.sin(a)*540,dmg:2,r:8,color:'#bfe0ff',life:2.6}); addText(e.x,e.y-e.r-22,'穿透箭！','#bfe0ff',15); addRing(e.x,e.y,'#7fe8ff',44); beep(700,0.12,'sine',0.04,-320); }
+      else if(idx===1){
+        const breakCover=e.hp<=e.maxhp*.5;
+        e.aimedAttack={type:'arrow',angle:a,t:.9,length:700,breakCover};
+        addText(e.x,e.y-e.r-22,breakCover?'破掩箭 · 横向躲开':'蓄力箭 · 躲到掩体后','#bfe0ff',15);
+      }
       else { bossSummon(e,'skeleton',2,10); addText(e.x,e.y-e.r-22,'召唤骷髅！','#c9c2b8',14); } }
   } else if(e.bossType==='paladin'){
     /* 十字军圣骑士：白甲红十字——圣光护盾 / 冲锋 / 圣光新星，半血还会给自己治愈一次 */
@@ -1872,7 +1839,7 @@ function update(dt){
   /* 毒雾区（云蛇飞龙喷的）：站在里面持续掉血 */
   if(G.fogs&&G.fogs.length){ G.fogs=G.fogs.filter(f=>{ f.t-=dt;
     if(Math.hypot(P.x-f.x,P.y-f.y)<f.r){ f.tick=(f.tick||0)-dt; if(f.tick<=0){ f.tick=0.6; hurtPlayer(1); addText(P.x,P.y-24,'毒雾！','#8ee06a',11); } }
-    if(Math.random()<0.4) G.parts.push({kind:'ambient',x:f.x+rnd(-f.r,f.r)*0.7,y:f.y+rnd(-f.r,f.r)*0.5,vx:rnd(-4,4),vy:rnd(-16,-8),t:0.8,max:0.8,color:'#57d977',size:rnd(2.4,4.4)});
+    if(Math.random()<0.4) G.parts.push({kind:'ambient',x:f.x+rnd(-f.r,f.r)*0.7,y:f.y+rnd(-f.r,f.r)*0.5,vx:rnd(-4,4),vy:rnd(-16,-8),t:0.8,max:0.8,color:f.fire?'#ff9367':'#57d977',size:rnd(2.4,4.4)});
     return f.t>0; }); }
   /* ===== 技能三选一的持续型技能：寒霜新星 / 陨星 / 荆棘反甲 / 法师法阵 ===== */
   if(G.buffs.nova){ G.novaT=(G.novaT==null?6:G.novaT)-dt;
@@ -2068,15 +2035,13 @@ function update(dt){
     if(d<110){ const a=angTo(pk,P); pk.x+=Math.cos(a)*260*dt; pk.y+=Math.sin(a)*260*dt; }
     else { pk.x+=(pk.vx||0)*dt; pk.y+=(pk.vy||0)*dt; pk.vx*=0.9; pk.vy*=0.9; }
     if(d<24){
-      if(pk.kind==='coin'){ G.coins++; G.coinTotal++; sfx.coin(); }
-      if(pk.kind&&pk.kind.indexOf('mat')===0){ const m=MATS[+pk.kind.slice(3)]; if(m){ META.mats[m.id]++; savePersist(); addText(P.x,P.y-24,m.name+' +1',m.color); } sfx.pickup(); }
+      if(pk.kind==='coin') collectDungeonGold(pk.amount||1);
       if(pk.kind==='energy'){ const amt=pk.amt||(P.weapon.type==='staff'?12:8); P.energy=Math.min(P.maxen,P.energy+amt); addText(P.x,P.y-24,'+'+amt+' ⚡','#7fd8ff'); addRing(P.x,P.y,'#7fd8ff',22); burst(P.x,P.y,5,'#7fd8ff'); sfx.pickup(); }
-      if(pk.kind==='heart'){ if(P.hp<P.maxhp){P.hp++; addText(P.x,P.y-24,'+1 ❤','#ff8a9d');} else {G.coins+=5;G.coinTotal+=5; addText(P.x,P.y-24,'满血 · +5 金币','#f5c542');} addRing(P.x,P.y,'#ff8a9d',24); burst(P.x,P.y,6,'#ff8a9d'); sfx.pickup(); }
+      if(pk.kind==='heart'){ if(P.hp<P.maxhp){P.hp++; addText(P.x,P.y-24,'+1 ❤','#ff8a9d');} addRing(P.x,P.y,'#ff8a9d',24); burst(P.x,P.y,6,'#ff8a9d'); sfx.pickup(); }
       updateHUD(); return false;
     }
     return pk.t<40;
   });
-  G.drops.forEach(d=>d.t+=dt);
   G.chests.forEach(c=>c.t+=dt);
   G.portal.t+=dt;
   /* --- 粒子/文字/挥砍 --- */
@@ -2118,7 +2083,7 @@ function damageTile(wx,wy,dmg){
   if(tx<0||ty<0||tx>=G.map.W||ty>=G.map.H) return false;
   const idx=ty*G.map.W+tx;
   if(G.map.tiles[idx]!==2) return false;
-  G.map.tileHp[idx]-=Math.max(1,Math.round(dmg/6));
+  G.map.tileHp[idx]=Math.max(0,G.map.tileHp[idx]-Math.max(1,Math.round(dmg/6)));
   burst(wx,wy,5,'#c9a06a'); cam.shake=Math.min(cam.shake+1.2,6); sfx.hit();
   if(G.map.tileHp[idx]<=0){
     G.map.tiles[idx]=0; G.map.tileHp[idx]=0;
@@ -2126,10 +2091,8 @@ function damageTile(wx,wy,dmg){
     for(let sm=0;sm<3;sm++) G.parts.push({kind:'smoke',x:wx+rnd(-8,8),y:wy,vx:rnd(-8,8),vy:rnd(-20,-10),t:rnd(0.5,0.9),max:0.9,size:rnd(6,11)});
     sfx.die();
     addText(wx,wy-12,'打碎了！','#f5c542');
-    if(Math.random()<0.40) G.pickups.push({kind:'coin',x:wx,y:wy,vx:rnd(-50,50),vy:rnd(-50,50),t:0});
     if(Math.random()<0.30) G.pickups.push({kind:'energy',amt:25,big:true,x:wx+rnd(-8,8),y:wy+rnd(-8,8),vx:rnd(-40,40),vy:rnd(-40,40),t:0});
     if(Math.random()<0.12) G.pickups.push({kind:'heart',big:true,x:wx,y:wy,vx:0,vy:0,t:0});
-    if(Math.random()<0.08) G.pickups.push({kind:'mat0',x:wx+rnd(-8,8),y:wy,vx:rnd(-40,40),vy:rnd(-40,40),t:0});
   }
   return true;
 }
@@ -2170,7 +2133,8 @@ function stepBullets(arr,dt,isPlayer){
       }
     }
     if(tt>=1){
-      if(isPlayer&&tt===2){ if(damageTile(b.x,b.y,b.dmg)) kill=true; }
+      if(!isPlayer&&tt===2&&b.breakCover){ damageTile(b.x,b.y,24); kill=true; }
+      else if(isPlayer&&tt===2){ if(damageTile(b.x,b.y,b.dmg)) kill=true; }
       else if(isPlayer&&b.phase&&tt===1){
         /* 穿墙法杖只穿一层墙；穿界法杖 wallMax 极大，隔多堵墙也能打到 */
         b.wallDist+=Math.hypot(b.vx,b.vy)*dt;
@@ -2258,17 +2222,8 @@ function updatePrompt(){
   const pr=document.getElementById('prompt');
   const chest=G.chests.find(c=>!c.opened&&dist2(c,P)<52*52);
   if(chest){ nearAction={type:'chest',o:chest}; pr.textContent='[ E ] 打开宝箱'; pr.style.display='block'; return; }
-  const drop=G.drops.find(d=>dist2(d,P)<52*52);
-  if(drop){
-    nearAction={type:'drop',o:drop};
-    const w=drop.w, equipped=P.weapon, rune=TavernInventory.runes[w.rune];
-    const formatAttack=weapon=>weapon.dmg+(weapon.pellets>1?'×'+weapon.pellets:'')+' / '+weapon.rate.toFixed(2)+'秒';
-    pr.textContent='[ E ] '+w.name+' · '+RAR[w.rar]+' · '+formatAttack(equipped)+' → '+formatAttack(w)+(rune?' · '+rune.build:'');
-    pr.style.display='block';
-    return;
-  }
-  if(G.merchant&&!G.merchant.used&&dist2(G.merchant,P)<56*56){ nearAction={type:'merchant'}; pr.textContent='[ E ] 神秘商人 · 随机宝物 40 金币（本层一次）'; pr.style.display='block'; return; }
-  if(G.pool&&!G.pool.used&&dist2(G.pool,P)<56*56){ nearAction={type:'pool'}; pr.textContent='[ E ] 许愿池 · 许愿 20 金币（本层一次）'; pr.style.display='block'; return; }
+  if(G.merchant&&!G.merchant.used&&dist2(G.merchant,P)<56*56){ nearAction={type:'merchant'}; pr.textContent='[ E ] 武器商人 · 金币选购'; pr.style.display='block'; return; }
+  if(G.pool&&!G.pool.used&&dist2(G.pool,P)<56*56){ nearAction={type:'pool'}; pr.textContent='[ E ] 补给泉 · 回满护甲与能量'; pr.style.display='block'; return; }
   if(dist2(G.portal,P)<58*58){
     const left=G.enemies.filter(e=>!e.dead&&e.room===G.portal.room).length;
     if(left>0){ nearAction={type:'portalLocked',left}; pr.textContent=G.floor>=TOTAL_FLOORS?'骷髅王守着出口，先击败它！':('🔒 裂隙锁着 · 出口房还剩 '+left+' 只怪 — 清完踩上去就能走（按 E 再确认）'); pr.style.display='block'; return; }
@@ -2281,9 +2236,7 @@ function updatePrompt(){
 function enterPortal(){
   if(!G||G.state!=='play'||G.floor>=TOTAL_FLOORS) return;
   sfx.portal();
-  G.gemsEarned=(G.gemsEarned||0)+2; /* 过层奖励魔晶（局外货币） */
   if(G.guideStep===3) G.guideStep=4; /* 引导最后一步：踩上裂隙即完成 */
-  addText(P.x,P.y-40,'🔮 魔晶 +2','#c39bff',12);
   G.floor++;
   dailyProg('floor',G.floor);
   if(G.floor>META.best){ META.best=G.floor; savePersist(); }
@@ -2300,46 +2253,26 @@ function swapWeapons(){
 }
 function doInteract(){
   if(G&&G.td){ tdInteract(); return; }
-  if(!nearAction||G.state!=='play') return;
+  if(!nearAction||paused||G.state!=='play') return;
   if(nearAction.type==='chest'){
     const c=nearAction.o; c.opened=true; dailyProg('chests',1); sfx.chest();
-    if(G.guideStep===3){ G.guideStep=4; }
+
     burst(c.x,c.y,14,'#f5c542');
-    const roll=Math.random();
-    if(roll<0.62) dropWeapon(c.x,c.y-16,0);
-    else if(roll<0.82){ for(let i=0;i<6;i++)G.pickups.push({kind:'coin',x:c.x+rnd(-16,16),y:c.y+rnd(-10,10),vx:rnd(-70,70),vy:rnd(-70,70),t:0}); }
-    else { G.pickups.push({kind:'heart',x:c.x,y:c.y-14,vx:0,vy:0,t:0}); addText(c.x,c.y-30,'治疗药水','#57d977'); }
-  }
-  if(nearAction.type==='drop'){
-    const d=nearAction.o;
-    const old=P.weapon; P.weapon=applyWeaponForm(d.w); G.drops.splice(G.drops.indexOf(d),1);
-    /* 双武器背包：副武器位空着时，换下来的武器收进背包（Tab / 滚轮随时切回）；背包满了才掉回地上 */
-    if(!P.backup){ P.backup=old; addText(P.x,P.y-44,'旧武器收进背包 · Tab/滚轮可切回','#8fd0ff',12); }
-    else G.drops.push({x:d.x,y:d.y,w:old,t:0});
-    seenWeapon(P.weapon.name);
-    sfx.pickup(); updateHUD();
-    addText(P.x,P.y-28,P.weapon.name,'#f5c542');
+    const kind=P.hp<P.maxhp?'heart':'energy';
+    G.pickups.push({kind,x:c.x,y:c.y-14,vx:0,vy:0,t:0});
   }
   if(nearAction.type==='merchant'){
-    const m=G.merchant;
-    if(G.coins<40){ showToast('金币不够：神秘商人的宝物要 40 金币'); beep(150,0.16,'square',0.05,-50); return; }
-    G.coins-=40; m.used=true; sfx.chest();
-    const roll=Math.random();
-    if(roll<0.45){ dropWeapon(m.x,m.y-18,2); showToast('神秘商人掏出一把稀有武器！'); }
-    else if(roll<0.72){ P.armor=P.maxar; G.pickups.push({kind:'heart',x:m.x,y:m.y-14,vx:0,vy:0,t:0}); showToast('神秘商人：护甲回满 + 一颗爱心'); }
-    else { const b=pick(BUFFS); b.apply(); if(G.buffTaken) G.buffTaken[b.id]=(G.buffTaken[b.id]||0)+1; showToast('神秘商人送你天赋：'+b.name); }
-    updateHUD(); return;
+    openWeaponShop();
+    return;
   }
   if(nearAction.type==='pool'){
-    const pl=G.pool;
-    if(G.coins<20){ showToast('金币不够：许愿要 20 金币'); beep(150,0.16,'square',0.05,-50); return; }
-    G.coins-=20; pl.used=true; sfx.level();
-    const roll=Math.random();
-    if(roll<0.3){ P.hp=Math.min(P.maxhp,P.hp+3); addText(P.x,P.y-30,'许愿池回复 3 点生命','#57d977'); }
-    else if(roll<0.55){ P.armor=P.maxar; P.energy=P.maxen; addText(P.x,P.y-30,'护甲与能量回满','#7fd8ff'); }
-    else if(roll<0.8){ for(let i=0;i<5;i++) G.pickups.push({kind:'coin',x:pl.x+rnd(-16,16),y:pl.y+rnd(-8,8),vx:rnd(-60,60),vy:rnd(-60,60),t:0}); showToast('许愿池涌出金币！'); }
-    else { const b=pick(BUFFS); b.apply(); if(G.buffTaken) G.buffTaken[b.id]=(G.buffTaken[b.id]||0)+1; showToast('许愿池赐你天赋：'+b.name); }
-    updateHUD(); return;
+    G.pool.used=true;
+    P.armor=P.maxar;
+    P.energy=P.maxen;
+    showToast('护甲与能量已回满');
+    sfx.level();
+    updateHUD();
+    return;
   }
   if(nearAction.type==='portalLocked'){
     /* 锁门时按 E 必须有反馈：报数 + 红圈 + 震屏 + 低鸣，不再是按了没反应 */
@@ -2379,8 +2312,10 @@ function startFromCheckpoint(){
   G.floor=cp.floor;
   P.maxhp=cp.maxhp; P.hp=cp.maxhp; P.maxar=cp.maxar; P.armor=cp.maxar;
   P.maxen=cp.maxen; P.energy=cp.maxen; P.speed=cp.speed;
-  P.weapon=JSON.parse(JSON.stringify(cp.weapon));
-  if(cp.backupWeapon) P.backup=JSON.parse(JSON.stringify(cp.backupWeapon));
+  const saved=weaponCatalog().find(entry=>entry.weapon.name===cp.weapon.name&&hasWeapon(entry));
+  if(saved) P.weapon=forgeWeapon(saved.weapon);
+  const backup=weaponCatalog().find(entry=>entry.weapon.name===cp.backupWeapon?.name&&hasWeapon(entry));
+  if(backup&&backup.weapon.name!==P.weapon.name) P.backup=forgeWeapon(backup.weapon);
   G.buffs=JSON.parse(JSON.stringify(cp.buffs));
   if(cp.skillTaken) G.skillTaken=JSON.parse(JSON.stringify(cp.skillTaken));
   if(Array.isArray(cp.learnedSkills)) G.learnedSkills=cp.learnedSkills.slice();
@@ -2417,7 +2352,7 @@ function renderBuffChoices(){
   if(tt) tt.textContent=isSkill?('⚡ 技能三选一 · 第 '+G.floor+' 层奖励'):'✦ 选择一个天赋';
   if(ts) ts.textContent=isSkill?'每过两层解锁一次：技能立刻生效、本局内叠加（同一技能最多选 2 次），选一个最爽的打法。':'深入地牢的馈赠，本局内持续生效，可以叠加。';
   const grid=document.getElementById('buffGrid'); grid.innerHTML='';
-  const comp=[['💰','金币补偿','这个'+(isSkill?'技能':'天赋')+'本局已叠满 2 次，改给 70 金币',()=>{ G.coins+=70; G.coinTotal+=70; }],
+  const comp=[['⚡','能量补偿','所选技能已叠满，回满能量',()=>{ P.energy=P.maxen; }],
               ['🎁','补给补偿','这个'+(isSkill?'技能':'天赋')+'本局已叠满 2 次，改给血包：回满生命与护甲',()=>{ P.hp=P.maxhp; P.armor=P.maxar; }],
               ['✦','复活机会','这个'+(isSkill?'技能':'天赋')+'本局已叠满 2 次，改给一次复活机会（倒下时半血站起）',()=>{ G.revive=(G.revive||0)+1; }]];
   let ci=0;
@@ -2436,8 +2371,8 @@ function renderBuffChoices(){
     grid.appendChild(btn);
   });
   const rb=document.getElementById('btnReroll');
-  rb.disabled = G.rerolled || G.coins<30;
-  rb.textContent = G.rerolled ? '🎲 已重随过' : ('🎲 重随一次（30 金币 · 现有 '+G.coins+'）');
+  rb.disabled = G.rerolled;
+  rb.textContent = G.rerolled?'已重选':'重选一次';
 }
 function updateBuffBar(){
   const bar=document.getElementById('buffBar'); bar.innerHTML='';
@@ -2650,24 +2585,9 @@ function draw(){
     ctx.fillStyle='#7a5410'; ctx.beginPath(); ctx.arc(c.x,c.y+0.4+bob,1.7,0,6.29); ctx.fill();
   });
   // 掉落武器：稀有度越高光越盛，史诗以上升起一道光柱
-  G.drops.forEach(d=>{
-    const bob=Math.sin(d.t*3.4)*3;
-    const rarCol=['#cfd4d8','#57d977','#4da3ff','#b07fe8','#f5a623'][d.w.rar];
-    if(d.w.rar>=3){
-      const bg=ctx.createLinearGradient(0,d.y-72,0,d.y+8);
-      bg.addColorStop(0,rgba(rarCol,0)); bg.addColorStop(0.75,rgba(rarCol,0.20+0.07*Math.sin(d.t*4))); bg.addColorStop(1,rgba(rarCol,0.34));
-      ctx.fillStyle=bg; ctx.fillRect(d.x-3.4,d.y-72,6.8,80);
-      addLight(d.x,d.y,64,0.55);
-    }
-    drawGlow(d.x,d.y+bob,d.w.rar>=3?30:20,rarCol,0.55+0.2*Math.sin(d.t*4));
-    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(d.x,d.y+10,13,4,0,0,6.29); ctx.fill();
-    drawWeaponShape(d.x,d.y+bob,-0.5,d.w);
-    ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
-    ctx.fillStyle=['#cfd4d8','#57d977','#4da3ff','#b07fe8','#f5a623'][d.w.rar];
-    ctx.fillText(d.w.name,d.x,d.y-16+bob);
-    const rune=TavernInventory.runes[d.w.rune];
-    if(rune){ctx.fillStyle=rune.color;ctx.fillText(rune.name+' · '+rune.build,d.x,d.y-27+bob);}
-  });
+  for(const fog of G.fogs){
+    if(isVisible(fog.x,fog.y,fog.r)) TavernRenderer.corrosion(ctx,fog,G.time,SETTINGS.quality);
+  }
   // 拾取物
   G.pickups.forEach(pk=>{
     const bob=Math.sin(pk.t*5+pk.x)*2;
@@ -2678,7 +2598,6 @@ function draw(){
     if(pk.kind==='coin'){ ctx.fillStyle='#f5c542'; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,5,0,6.29); ctx.fill(); ctx.fillStyle='#c9930a'; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,2.4,0,6.29); ctx.fill(); ctx.strokeStyle='rgba(255,240,180,.9)'; ctx.lineWidth=1.2; const ca=pk.t*4; ctx.beginPath(); ctx.moveTo(pk.x+Math.cos(ca)*8,pk.y+bob+Math.sin(ca)*8); ctx.lineTo(pk.x+Math.cos(ca)*11,pk.y+bob+Math.sin(ca)*11); ctx.moveTo(pk.x+Math.cos(ca+2.4)*8,pk.y+bob+Math.sin(ca+2.4)*8); ctx.lineTo(pk.x+Math.cos(ca+2.4)*11,pk.y+bob+Math.sin(ca+2.4)*11); ctx.stroke(); ctx.lineWidth=1; }
     if(pk.kind==='energy'){ const er=pk.big?8:4.6; ctx.fillStyle='rgba(77,163,255,.3)'; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,er+4.5,0,6.29); ctx.fill(); ctx.fillStyle='#4da3ff'; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,er,0,6.29); ctx.fill(); ctx.fillStyle='#bfe0ff'; ctx.beginPath(); ctx.arc(pk.x-1.4,pk.y-1.4+bob,er*0.37,0,6.29); ctx.fill(); if(pk.big){ if(icoReady('mana')) ctx.drawImage(ICO.mana,pk.x-10,pk.y-11+bob,20,20); else { ctx.fillStyle='#fff6bf'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.fillText('⚡',pk.x,pk.y+4+bob); } } }
     if(pk.kind==='heart'){ ctx.fillStyle='rgba(229,72,77,.28)'; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,12+Math.sin(pk.t*6)*1.6,0,6.29); ctx.fill(); if(icoReady('heart')){ const hs=pk.big?25:18; ctx.drawImage(ICO.heart,pk.x-hs/2,pk.y-hs/2+bob,hs,hs*0.93); } else { ctx.fillStyle='#e5484d'; ctx.font=(pk.big?'21px':'15px')+' sans-serif'; ctx.textAlign='center'; ctx.fillText('♥',pk.x,pk.y+(pk.big?8:5)+bob); } ctx.fillStyle='#ffd9de'; ctx.font='9px sans-serif'; ctx.fillText('+',pk.x+8,pk.y-6+bob); }
-    if(pk.kind&&pk.kind.indexOf('mat')===0){ const m=MATS[+pk.kind.slice(3)]; if(m){ ctx.fillStyle=m.color; ctx.globalAlpha=0.3; ctx.beginPath(); ctx.arc(pk.x,pk.y+bob,9+Math.sin(pk.t*6)*1.6,0,6.29); ctx.fill(); ctx.globalAlpha=1; ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.fillText(m.ico,pk.x,pk.y+5+bob); } }
   });
   // 敌人（按 y 排序和玩家一起画）
   const drawables=[];
@@ -3026,6 +2945,16 @@ function drawBossSprite(e){
 }
 function drawEnemy(e){
   if(e.roster&&drawTDRosterEnemy(e)) return;
+  if(e.bossType==='toad'&&e.leapT>0){
+    ctx.save(); ctx.lineWidth=2; ctx.strokeStyle='#f5b568'; ctx.fillStyle='rgba(245,164,79,.18)';
+    ctx.beginPath(); ctx.arc(e.leapX,e.leapY,98,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  if(e.aimedAttack){
+    const {angle,length}=e.aimedAttack;
+    ctx.save(); ctx.strokeStyle=e.aimedAttack.breakCover?'#ff936f':'#ffc47e'; ctx.lineWidth=4;
+    ctx.setLineDash([9,6]); ctx.beginPath(); ctx.moveTo(e.x,e.y);
+    ctx.lineTo(e.x+Math.cos(angle)*length,e.y+Math.sin(angle)*length); ctx.stroke(); ctx.restore();
+  }
   if(SETTINGS.quality==='low'&&G.enemies.length>=80&&!e.boss&&!e.miniBoss){
     const sprites=e.hitT>0?SPR_W:SPR_S;
     const spr=sprites[e.kind]||SPR[e.kind]||SPR.slime;
@@ -3171,6 +3100,12 @@ function drawMinimap(){
       g.strokeRect(rx+0.5,ry+0.5,Math.max(1,rw-1),Math.max(1,rh-1));
     }
   });
+  for(const room of G.rooms){
+    if(room.special!=='respite'&&(room.special!=='challenge'||![4,7].includes(G.floor))) continue;
+    const point=ctr(room);
+    g.fillStyle=room.special==='respite'?'#78e9da':'#ff9468';
+    g.fillRect(point.x-2,point.y-2,4,4);
+  }
   g.lineWidth=1;
   g.fillStyle='#2fd4c4'; g.fillRect(G.portal.x*sx-2.5,G.portal.y*sy-2.5,5,5);
   if(G.boss&&!G.boss.dead){ if(icoReady('skull')) g.drawImage(ICO.skull,G.boss.x*sx-5.5,G.boss.y*sy-5.5,11,11); else { g.fillStyle='#ff5d5d'; g.fillRect(G.boss.x*sx-2.5,G.boss.y*sy-2.5,5,5); } }
@@ -3182,7 +3117,7 @@ function drawMinimap(){
 const GUIDE_STEPS=[
   '👣 引导 1/4：用 WASD / 方向键 / 左摇杆移动，先在营地和第 1 层走一走',
   '🎯 引导 2/4：按住鼠标左键（手机：右摇杆推向怪）瞄准开火，打倒第一只怪',
-  '💰 引导 3/4：金币和魔晶会自动飞向你——金币结算进金库，魔晶死了也不掉',
+  '💰 引导 3/4：拾取怪物掉落的金币，去武器商店看看',
   '🧰 引导 4/4：靠近宝箱 / 地上的武器按 E 互动；清掉出口房的怪，踩上裂隙去下一层'
 ];
 function updateGuide(dt){
@@ -3208,8 +3143,7 @@ function updateHUD(){
   $('hpNum').textContent=Math.ceil(P.hp)+'/'+P.maxhp;
   $('arNum').textContent=Math.floor(P.armor)+'/'+P.maxar;
   $('enNum').textContent=Math.floor(P.energy);
-  $('coinNum').textContent=G.coins; $('killNum').textContent=G.kills;
-  const gn=$('gemNum'); if(gn) gn.textContent=(META.gems||0)+((G.gemsEarned||0)>0?' (+'+G.gemsEarned+')':'');
+  $('coinNum').textContent=META.bank; $('killNum').textContent=G.kills;
   $('floorNum').textContent=G.floor+' / '+TOTAL_FLOORS;
   const rd=$('routeDots'); if(rd){ let s=''; for(let i=1;i<=TOTAL_FLOORS;i++) s+= i<G.floor?'●':(i===G.floor?'◉':'○'); rd.textContent=s; rd.style.color='var(--gold)'; }
   const rune=TavernInventory.runes[P.weapon.rune];
@@ -3217,7 +3151,7 @@ function updateHUD(){
   $('wName').textContent=P.weapon.name+(rune?' · '+rune.name+(runeSet(P.weapon.rune)?' ✦':''):''); $('wName').className='wname '+RARCLS[P.weapon.rar];
   const wic=$('wIcon'); if(wic&&typeof drawWeaponIconTo==='function') drawWeaponIconTo(wic.getContext('2d'),P.weapon);
   $('wStat').textContent='伤害 '+P.weapon.dmg+' · 耗蓝 '+TavernCombat.energyCost(P.weapon)+(P.weapon.pellets>1?' · '+P.weapon.pellets+' 发散射':'')+(P.weapon.type==='melee'?' · 近战':'')+(P.weapon.trait?' · '+P.weapon.trait:'')+(P.weapon.form?' · ⚔ 形态II「'+P.weapon.formName+'」':'');
-  const wb=$('wBack'); if(wb) wb.textContent=P.backup?('副武器：'+P.backup.name+'（Tab/滚轮切换）'):'副武器：空（捡武器自动收进背包）';
+  const wb=$('wBack'); if(wb) wb.textContent=P.backup?('副武器：'+P.backup.name+'（Tab/滚轮切换）'):'副武器：空';
   const oc=$('objChip'); if(oc&&!G.td){ if(G.objective&&!G.objective.done){ oc.style.display='block'; oc.textContent='✦ '+objDesc(); } else oc.style.display='none'; }
 }
 let toastTimer=null;
@@ -3248,9 +3182,7 @@ function endGame(win){
   lastEndMode='dungeon';
   G.state=win?'win':'dead'; running=false; MUS.mode='lobby';
   if(win){ CHECKPOINT=null; }
-  if(!G.banked){ G.banked=true; META.bank+=G.coinTotal; META.total+=G.coinTotal; META.runs++;
-    /* 双货币结算：金币进金库；魔晶入圣镜账户（挑战难度 +50%），死亡也保留 */
-    const gemGain=Math.floor((G.gemsEarned||0)*DIFF().gemMul); META.gems=(META.gems||0)+gemGain; G.gemGain=gemGain;
+  if(!G.banked){ G.banked=true; META.runs++;
     if(G.floor>META.best)META.best=G.floor; if(win)META.won=true; renderMetaShop(); }
   const sc=G.floor*1000+G.kills*10+G.coinTotal;
   META.board.push({score:sc,floor:G.floor,kills:G.kills,coins:G.coinTotal,date:new Date().toLocaleDateString()});
@@ -3264,23 +3196,19 @@ function endGame(win){
   $('endDesc').textContent=win
     ? '骷髅王在你的'+P.weapon.name+'下化作尘土，'+P.hero.name+'带着 '+G.coinTotal+' 枚金币走出了地牢。这一局的天赋和打法，只属于这一局。'
     : pick(['怪物的数量最终还是压倒了你。','护甲碎裂的那一刻，故事就写好了结局。','地牢不会记住失败者，但宝箱会等下一个人。'])+' 换把武器、换个角色，下一局的房间和掉落全都不一样。';
-  /* 结算一屏讲清：到达层数 / 击杀 / 收获（金币+魔晶）/ 历史最高，四行固定 */
   $('stFloor').textContent=G.floor+' / '+TOTAL_FLOORS;
   $('stKill').textContent=G.kills;
-  $('stCoin').textContent=G.coinTotal+' 金 · '+(G.gemGain||0)+' 晶';
+  $('stCoin').textContent=G.coinTotal+' 金币';
   const sec=Math.floor(G.time); const timeStr=Math.floor(sec/60)+':'+(''+(sec%60)).padStart(2,'0');
   const sb=$('stBest'); if(sb) sb.textContent='第 '+META.best+' 层';
-  /* 死了保留一点：好武器或一个已拿天赋留给下一局（只保留一次） */
-  let keepTxt='';
   if(!win&&!META.keepsake){
-    if(P.weapon&&P.weapon.rar>=2){ META.keepsake={type:'weapon',weapon:JSON.parse(JSON.stringify(P.weapon))}; keepTxt=' 🕯 已为下一局保留武器「'+P.weapon.name+'」。'; }
-    else { const takenIds=Object.keys(G.buffTaken||{}); if(takenIds.length){ const b=BUFFS.find(x=>x.id===takenIds[0]); if(b){ META.keepsake={type:'buff',id:b.id}; keepTxt=' 🕯 已为下一局保留天赋「'+b.name+'」。'; } } }
-    if(keepTxt) savePersist();
+    const id=Object.keys(G.buffTaken)[0];
+    if(id) META.keepsake={type:'buff',id};
   }
-  $('endMeta').textContent='💰 金币 '+G.coinTotal+' 已进金库（共 '+META.bank+'，局内金币打完一局就结算）；🔮 魔晶 +'+(G.gemGain||0)+'（共 '+(META.gems||0)+'，死亡保留，去补给站升圣镜 / 解锁武器形态 II）。历史最高：第 '+META.best+' 层。本局得分 '+sc+'，存活 '+timeStr+'。'+keepTxt+(META.title?' 称号：「'+META.title+'」。':'');
+  $('endMeta').textContent='金库 '+META.bank+' 金币，可在武器商店购买。';
   $('stFloor').nextElementSibling.textContent='到达层数';
   $('stKill').nextElementSibling.textContent='击杀怪物';
-  $('stCoin').nextElementSibling.textContent='收获 · 金币+魔晶';
+  $('stCoin').nextElementSibling.textContent='拾取金币';
   $('btnAgain').textContent='再来一局 ▸';
   $('btnCheckpoint').style.display=(!win&&CHECKPOINT)?'block':'none';
   setTimeout(()=>$('endScr').classList.add('on'), win?600:900);
@@ -3295,7 +3223,7 @@ function togglePause(force){
   $('pauseScr').classList.toggle('on',paused);
   if(paused) $('pauseInfo').textContent = G.td
     ? P.hero.name+' · 无尽塔防第 '+G.wave+' 波 · 已守住 '+G.waveDone+' 波 · 击杀 '+G.kills+' · 金币 '+G.coins+'\n能量水晶 '+Math.ceil(G.core.hp)+'/'+G.core.maxhp+' · 最高纪录 '+META.tdBest+' 波'
-    : P.hero.name+' · 第 '+G.floor+' 层 · 击杀 '+G.kills+' · 金币 '+G.coins+' · 武器：'+P.weapon.name+'\n路线 1-2-3-4-5-6-7-8-9-10：已过 '+(G.floor-1)+' 层，当前「'+FLOOR_NAMES[G.floor-1]+'」，终点第 10 层「骷髅王座」';
+    : P.hero.name+' · 第 '+G.floor+' 层 · 击杀 '+G.kills+' · 金币 '+META.bank+' · 武器：'+P.weapon.name+'\n路线 1-2-3-4-5-6-7-8-9-10：已过 '+(G.floor-1)+' 层，当前「'+FLOOR_NAMES[G.floor-1]+'」，终点第 10 层「骷髅王座」';
 }
 
 /* ================= 无尽模式 · 塔防防守 =================
@@ -3322,7 +3250,6 @@ const TD_DEFS={
   well:    {name:'能量井', ico:'💧', rar:1, solid:1, hp:120, up:65, coreHeal:26, desc:'每守住一波，能量水晶回复 26 点；在井边回能量 +50%。'},
   altar:   {name:'治疗祭坛', ico:'✚', rar:1, solid:1, hp:130, up:65, healR:140, desc:'光环：范围内主角每秒回 1 血，能量水晶每秒回 0.6 血。'},
   crystal: {name:'修复水晶', ico:'💠', rar:1, usable:1, up:0, desc:'道具：使用后能量水晶立刻回复 150 点血。'},
-  wpn:     {name:'武器箱', ico:'🎁', rar:1, usable:1, up:0, desc:'道具：使用后随机换一把当前波次能用的武器（本局）。'},
   cannon:  {name:'炮塔', ico:'💣', rar:2, solid:1, hp:170, range:198, dmg:26, rate:1.5, splash:60, up:95, desc:'重炮：射程 198 · 伤害 26 · 落点范围爆炸 60。'},
   thunder: {name:'雷电塔', ico:'⚡', rar:2, solid:1, hp:135, range:178, dmg:11, rate:0.9, chain:2, up:90, locked:'milestone', desc:'里程碑解锁：射程 178 · 伤害 11 · 命中闪电链跳 2 个目标。'},
   watch:   {name:'瞭望塔', ico:'🗼', rar:2, solid:1, hp:140, range:190, dmg:5, rate:0.4, aura:185, up:90, desc:'高塔自带短弩；光环内其他塔射程 +35%、伤害 +20%。'}
@@ -3365,7 +3292,7 @@ function tdRecalcHero(){
   if(!G||!G.td||!G.heroBase) return;
   const b=G.buffs, g=G.gear||{}, base=G.heroBase;
   const lv=id=>g[id]||0;
-  b.dmg=(1+0.05*META.lv.dmg)*(1+0.12*lv('power')+0.08*lv('berserk'));
+  b.dmg= (1+0.12*lv('power')+0.08*lv('berserk'));
   b.crit=0.1+0.07*lv('scope');
   b.critMul=2+0.3*lv('berserk');
   b.speed=1+0.08*lv('boots');
@@ -3413,10 +3340,7 @@ function startTD(){
       hurtT:0, armorDelay:0, invuln:0, stealth:0, dual:0, rollT:0, rollDx:0, rollDy:0,
       rollCd:0, rollDur:0.3, rollBonusT:0, atkStage:0, atkStageT:0, shieldT:0, backstabT:0, circle:null, inCircle:false, hurtLean:0, idleT:0, deadAnim:0,
       weapon:JSON.parse(JSON.stringify(WEAPONS[0])), swingT:0, swingDir:1, walkT:0, recoil:0, webT:0, dead:false, respawnT:0 };
-  P.maxhp+=META.lv.hp; P.hp=P.maxhp;
-  P.maxen+=META.lv.en*25; P.energy=P.maxen;
-  P.speed*=1+0.04*META.lv.spd;
-  if(META.startWeapon){ const rec=FORGE_RECIPES.find(r=>r.id===META.startWeapon); if(rec) P.weapon=forgeWeapon(rec.weapon); }
+  P.weapon=forgeWeapon(startingWeapon());
   const tiles=new Uint8Array(TD_W*TD_H).fill(0);
   for(let x=0;x<TD_W;x++){ tiles[x]=1; tiles[(TD_H-1)*TD_W+x]=1; }
   for(let y=0;y<TD_H;y++){ tiles[y*TD_W]=1; tiles[y*TD_W+TD_W-1]=1; }
@@ -3426,7 +3350,7 @@ function startTD(){
   const core={x:3.5*TILE, y:11.5*TILE, hp:600, maxhp:600, r:30};
   G={ td:true, floor:1, threats:[], coins:150+(META.ach.includes('td10')?60:0), coinTotal:0, goldEarned:0, kills:0, time:0, state:'play',
       bullets:[], ebullets:[], enemies:[], allies:[], pickups:[], drops:[], chests:[], parts:[], texts:[], slashes:[], rings:[], decals:[], hitmarks:[], fogs:[],
-      buffs:{crit:0.1, vamp:0, pierce:0, enRegen:1, speed:1, dmg:1+0.05*META.lv.dmg, coin:1, frost:0, rate:1, luck:0},
+      buffs:{crit:0.1, vamp:0, pierce:0, enRegen:1, speed:1, dmg:1, coin:1, frost:0, rate:1, luck:0},
       combo:0, comboT:0, hitstop:0, banked:true, execT:0, execBoss:null, execZoom:1,
       map:{W:TD_W,H:TD_H,tiles,tileHp:new Uint8Array(TD_W*TD_H)}, rooms:[], portal:null, boss:null,
       core, coreFlash:0, wave:0, waveDone:0, phase:'prep', prepT:10, queue:[], spawnT:0, bossRef:null,
@@ -3438,7 +3362,7 @@ function startTD(){
   tdRecalcHero();
   P.x=core.x+72; P.y=core.y; P.face=0;
   tdCamClamp(); cam.shake=0;
-  ['menuScr','endScr','pauseScr','buffScr','forgeScr','mapScr','workshopScr'].forEach(id=>$(id).classList.remove('on'));
+  ['menuScr','endScr','pauseScr','buffScr','mapScr','workshopScr'].forEach(id=>$(id).classList.remove('on'));
   $('hud').classList.remove('on'); $('bossBar').classList.remove('on');
   setTDMore(false);
   $('tdSummary').classList.remove('on');
@@ -3517,10 +3441,21 @@ function tdRosterCast(e,dt){
     addRing(e.x,e.y,def.color,100);
     addText(e.x,e.y-e.r-25,'深渊觉醒',def.color,17);
   }
+  if(e.repeatCast){
+    e.repeatCast=Math.max(0,e.repeatCast-dt);
+    if(e.repeatCast>0) return false;
+    const target=tdRosterTarget(e,def);
+    if(target){
+      e.intent={x:target.x,y:target.y,time:.8,max:.8,followup:true};
+      return true;
+    }
+  }
   if(e.intent){
     e.intent.time-=dt;
     if(e.intent.time>0) return true;
-    tdRosterImpact(e,def,e.intent);
+    const intent=e.intent;
+    tdRosterImpact(e,def,intent);
+    if(e.abyssPhase&&!intent.followup&&(e.kind==='brimstone'||e.kind==='cloudSerpent')) e.repeatCast=.4;
     e.intent=null;
     if(e.hp<=0||G.phase!=='wave') return true;
   }
@@ -3543,7 +3478,7 @@ function tdRosterImpact(e,def,aim){
   e.lungeT=.23;
   if(mode==='arrow'||mode==='storm'){
     const direction=Math.atan2(aim.y-e.y,aim.x-e.x);
-    const spread=mode==='storm'?(e.abyssPhase?[-.36,-.18,0,.18,.36]:[-.22,0,.22]):[0];
+    const spread=mode==='storm'?(aim.followup?[-.46,-.25,.25,.46]:[-.28,0,.28]):[0];
     for(const offset of spread){
       const angle=direction+offset;
       G.ebullets.push({x:e.x,y:e.y,vx:Math.cos(angle)*285,vy:Math.sin(angle)*285,
@@ -3560,6 +3495,7 @@ function tdRosterImpact(e,def,aim){
     e.route=null;
     aim.x=e.x;
     aim.y=e.y;
+    if(e.kind==='brimstone'&&e.abyssPhase) G.fogs.push({x:e.x,y:e.y,r:55,t:2.6,tick:0,fire:true});
   }
   if(mode==='shield') e.shieldHp=Math.max(e.shieldHp||0,e.maxhp*.22);
   if(mode==='rally'){
@@ -3603,7 +3539,14 @@ function drawTDRosterEnemy(e){
     ctx.lineWidth=2+progress*2;
     ctx.beginPath();
     if(def.radius){ ctx.arc(aim.x,aim.y,def.radius,0,Math.PI*2); }
-    else { ctx.moveTo(e.x,e.y); ctx.lineTo(aim.x,aim.y); }
+    else {
+      const direction=Math.atan2(aim.y-e.y,aim.x-e.x);
+      const rays=def.mode==='storm'?(aim.followup?[-.46,-.25,.25,.46]:[-.28,0,.28]):[0];
+      for(const offset of rays){
+        const angle=direction+offset;
+        ctx.moveTo(e.x,e.y); ctx.lineTo(e.x+Math.cos(angle)*360,e.y+Math.sin(angle)*360);
+      }
+    }
     ctx.stroke();
     if(def.radius){ ctx.globalAlpha*=.25; ctx.fill(); }
     ctx.restore();
@@ -3684,6 +3627,7 @@ function tdSpawnEnemy(kind,parent,entrance,boss=false){
   e.routeWave=Math.max(1,G.wave);
   e.routeProfile=G.wavePlan?.profile;
   if(e.routeProfile){ e.hp*=e.routeProfile.hp; e.maxhp=e.hp; e.spd*=e.routeProfile.speed; }
+  if(kind==='cryptGuard'&&G.wavePlan?.profile.id==='shieldLine') e.shieldHp=e.maxhp*.3;
   if(kind==='priest') e.affix='source';
   else if(!boss&&n>=3&&Math.random()<0.16) e.affix=pick(['split','blink','regen','rage','shield']);
   if(elite&&!e.affix) e.affix=pick(['split','blink','regen','rage','shield']); /* 精英必带词缀 */
@@ -3737,7 +3681,7 @@ function tdEnd(retreat){
   $('stCoin').textContent=G.goldEarned; $('stCoin').nextElementSibling.textContent='获得金币';
   const sb2=$('stBest'); if(sb2) sb2.textContent=META.tdBest+' 波';
   const sec=Math.floor(G.time); const tdTimeStr=Math.floor(sec/60)+':'+(''+(sec%60)).padStart(2,'0');
-  $('endMeta').textContent='无尽塔防最高纪录：'+META.tdBest+' 波（保存在本机浏览器）。本局用时 '+tdTimeStr+'。本局金币是塔防专用货币，不进工坊金库；打精英/Boss 得的魔晶已存入圣镜账户（共 '+(META.gems||0)+'）。';
+  $('endMeta').textContent='无尽塔防最高纪录 '+META.tdBest+' 波 · 本局用时 '+tdTimeStr+'。战场金币用于本局布防。';
   $('btnCheckpoint').style.display='none';
   $('btnAgain').textContent='再守一局 ▸';
   setTimeout(()=>$('endScr').classList.add('on'),800);
@@ -3871,7 +3815,7 @@ function renderSlotPanel(){
     '<p class="sub" style="text-align:center">🎯 保底：已连摇 <b>'+(G.slotRare||0)+'</b> 次没出稀有（第 5 次必稀有）· 已连摇 <b>'+(G.slotEpic||0)+'</b> 次没出史诗（第 10 次必史诗）</p>'+
     '<p class="sub" style="margin-top:12px"><b style="color:var(--ink)">🧍 主角当前属性</b></p><div class="hero-sum">'+tdHeroStatsHTML()+'</div>'+
     (ownedHtml?'<div class="hero-sum">'+ownedHtml+'</div>':'<p class="sub">还没有装备和技能，摇老虎机试试手气。</p>')+
-    '<p class="sub" style="text-align:center">建造背包现有 <span id="slotInvCount">'+tdInvTotal()+'</span> 件 · 点「🏗 建造」查看和放置（修复水晶 / 武器箱在建造面板最上面的「道具」区，点【使用】）· 点「🧍 主角强化」看全部装备技能</p>'+
+    '<p class="sub" style="text-align:center">建造背包现有 <span id="slotInvCount">'+tdInvTotal()+'</span> 件 · 点「🏗 建造」查看和放置（修复水晶在建造面板最上面的「道具」区，点【使用】）· 点「🧍 主角强化」看全部装备技能</p>'+
     '<p class="sub" style="text-align:center" id="slotLedger">对账：本局已摇 '+(G.slotSpins||0)+' 次 · 共花费 '+(G.slotSpent||0)+' 金币（每次固定 '+SLOT_COST+'，摇动中不能关面板，不会扣了费没出奖）</p>';
   $('btnSpin').onclick=()=>tdSpinOnce(false);
   const fb=$('btnFreeSpin'); if(fb) fb.onclick=()=>tdSpinOnce(true);
@@ -4000,11 +3944,6 @@ function tdUseItem(k){
     G.inv[k]--; G.core.hp=Math.min(G.core.maxhp,G.core.hp+150);
     addRing(G.core.x,G.core.y,'#7fe8ff',70); burst(G.core.x,G.core.y,16,'#7fe8ff');
     showToast('修复水晶：能量水晶 +150'); sfx.level();
-  } else if(k==='wpn'){
-    G.inv[k]--;
-    const savedFloor=G.floor; G.floor=Math.max(1,G.wave);
-    P.weapon=rollWeapon(0); G.floor=savedFloor;
-    showToast('武器箱：换上了 '+P.weapon.name); sfx.pickup();
   }
   renderBuildPanel(); updateTDHud(true);
 }
@@ -4155,12 +4094,22 @@ function tdExplodeBarrel(b){
   b.hp=0; b.dead=true;
 }
 /* ---- 塔防：战斗 ---- */
-function tdDamage(e,dmg,ang,chain,knock,src){
+function tdDamage(e,dmg,ang,chain,knock,src,shieldBreak=0){
   if(e.dead) return;
   /* 减速辅助加成：被减速 / 冻结刚解 / 站在沼泽里的怪，受到的伤害 +20% —— 逼玩家塔+陷阱搭配 */
   if(e.slowT>0||(e.zoneSlow||0)>0) dmg*=1.2;
   /* Boss 架势：踉跄中伤害翻倍（与地牢共用 bossPostureHit） */
   dmg=bossPostureHit(e,dmg);
+  if(e.kind==='boneArcher'&&G.wavePlan?.profile.id==='shieldLine'){
+    const guard=G.enemies.find(o=>o.kind==='cryptGuard'&&!o.dead&&o.shieldHp>0&&o.gate===e.gate&&dist2(o,e)<140**2);
+    if(guard){
+      const absorbed=Math.min(guard.shieldHp,dmg*.45);
+      guard.shieldHp-=absorbed;
+      dmg-=absorbed;
+      addRing(guard.x,guard.y,'#dce8bb',guard.r+6);
+    }
+  }
+  if(shieldBreak&&e.shieldHp>0) e.shieldHp=Math.max(0,e.shieldHp-dmg*shieldBreak);
   dmg=shieldAbsorb(e,dmg); if(dmg<=0){ e.hitT=0.1; return; }
   e.hp-=dmg; e.hitT=0.12; e.active=true; e.hurtLean=0.22;
   if(src) e.lastHit=src;
@@ -4190,8 +4139,6 @@ function tdKill(e){
   if(e.dead) return; e.dead=true; G.kills++;
   runeDeath(e);
   if(e.affix==='split'){ for(let si=0;si<2;si++){ const s=tdSpawnEnemy('slime',e); s.x=e.x+rnd(-18,18); s.y=e.y+rnd(-18,18); s.affix=null; } addText(e.x,e.y-22,'分裂！','#7fe8a8'); }
-  if(e.elite){ META.gems+=1; savePersist(); }
-  if(e.boss){ META.gems+=8; savePersist(); showToast('🔮 魔晶 +8（Boss）· 已存入圣镜账户'); }
   if(G.waveStats) G.waveStats.kills[e.kind]=(G.waveStats.kills[e.kind]||0)+1;
   /* 连杀奖励：3 秒内不断连杀，每满 10 连杀额外发金币 */
   G.streak=(G.streak||0)+1; G.streakT=3;
@@ -4415,7 +4362,8 @@ function tdStepBullets(dt){
             G.enemies.forEach(o=>{ if(!o.dead&&dist2(o,b)<b.splash*b.splash){
               if(b.burn){ o.burnT=Math.max(o.burnT,b.burn); o.burnTick=0.4; }
               runeImpact(o,b,false,b.dmg);
-              tdDamage(o,b.dmg,Math.atan2(b.vy,b.vx),0,b.knock,b.from);
+              const bonus=o.slowT>0||o.freezeT>0||o.zoneSlow>0?b.slowedBonus||0:0;
+              tdDamage(o,b.dmg*(1+bonus),Math.atan2(b.vy,b.vx),0,b.knock,b.from);
             } });
             cam.shake=Math.min(cam.shake+2,7);
           } else {
@@ -4434,7 +4382,7 @@ function tdStepBullets(dt){
             else if(b.wtype==='bow'){ burst(e.x,e.y,7,'#a92c31'); burst(e.x,e.y,4,'#e5484d'); }
             else burst(e.x,e.y,5,b.color);
             runeImpact(e,b,wasCrit,dmg);
-            tdDamage(e,dmg,Math.atan2(b.vy,b.vx),b.chain||0,b.knock,b.from);
+            tdDamage(e,dmg,Math.atan2(b.vy,b.vx),b.chain||0,b.knock,b.from,b.shieldBreak);
             if(b.mark){ e.markT=b.mark; addText(e.x,e.y-e.r-24,'🎯 索命印记','#ff5d7a',11); addRing(e.x,e.y,'#ff5d7a',26); }
             if(b.frostBurst&&Math.random()<0.3){ addRing(e.x,e.y,'#7fd8ff',74); burst(e.x,e.y,10,'#7fd8ff');
               G.enemies.slice().forEach(o=>{ if(!o.dead&&o!==e&&dist2(o,e)<74*74){ o.slowT=Math.max(o.slowT,1.6); tdDamage(o,b.dmg*0.4,Math.atan2(o.y-e.y,o.x-e.x),0,2,b.from); } }); }
@@ -4487,9 +4435,9 @@ function updateTD(dt){
   if(G.hitmarks) G.hitmarks=G.hitmarks.filter(m=>{ m.t-=dt; return m.t>0; });
   /* Boss 毒雾：站在雾里持续掉血（主角与友军） */
   if(G.fogs) G.fogs.forEach(f=>{ f.t-=dt;
-    if(!P.dead&&Math.hypot(P.x-f.x,P.y-f.y)<f.r){ f.tick=(f.tick||0)-dt; if(f.tick<=0){ f.tick=0.6; hurtPlayer(1); addText(P.x,P.y-24,'毒雾！','#7fe8a8',11); } }
+    if(!P.dead&&Math.hypot(P.x-f.x,P.y-f.y)<f.r){ f.tick=(f.tick||0)-dt; if(f.tick<=0){ f.tick=0.6; hurtPlayer(1); addText(P.x,P.y-24,f.fire?'灼烧！':'毒雾！',f.fire?'#ff966a':'#7fe8a8',11); } }
     G.allies.forEach(a=>{ if(!a.dead&&Math.hypot(a.x-f.x,a.y-f.y)<f.r){ a.hp-=dt*7; if(a.hp<=0) a.dead=true; } });
-    if(Math.random()<0.4) G.parts.push({kind:'ambient',x:f.x+rnd(-f.r,f.r)*0.7,y:f.y+rnd(-f.r,f.r)*0.5,vx:rnd(-4,4),vy:rnd(-16,-8),t:0.8,max:0.8,color:'#57d977',size:rnd(2.4,4.4)});
+    if(Math.random()<0.4) G.parts.push({kind:'ambient',x:f.x+rnd(-f.r,f.r)*0.7,y:f.y+rnd(-f.r,f.r)*0.5,vx:rnd(-4,4),vy:rnd(-16,-8),t:0.8,max:0.8,color:f.fire?'#ff9367':'#57d977',size:rnd(2.4,4.4)});
   });
   if(G.fogs) G.fogs=G.fogs.filter(f=>f.t>0);
   if(G.bannerT>0) G.bannerT-=dt;
@@ -4497,7 +4445,7 @@ function updateTD(dt){
   /* 波次流程 */
   if(G.phase==='prep'){
     G.prepT-=dt;
-    if(G.prepT<=3.2&&G.prepT>0&&G.nextWave) tdSetHint('下一波 · '+G.nextWave.profile.name+' · '+G.nextWave.gates[0].name+'主攻 · '+tdPreviewText());
+    if(G.prepT<=3.2&&G.prepT>0&&G.nextWave) tdSetHint('下一波 · '+G.nextWave.profile.name+' · '+(G.nextWave.profile.id==='dualSiege'?G.nextWave.gates.map(g=>g.name).join('、')+'并进':G.nextWave.gates[0].name+'主攻')+' · '+G.nextWave.profile.hint);
     if(G.prepT<=0) tdStartWave(false);
   } else if(G.phase==='wave'){
     if(G.queue.length){
@@ -4510,6 +4458,10 @@ function updateTD(dt){
     } else if(!G.enemies.some(e=>!e.dead)){
       G.waveDone=G.wave; dailyProg('td',G.waveDone);
       if(G.waveDone>META.tdBest){ META.tdBest=G.waveDone; savePersist(); }
+      if(G.waveDone===20){
+        checkAch();
+        G.core.hp=Math.min(G.core.maxhp,G.core.hp+180);
+      }
       let bonus=20+G.wave*4, extra='';
       G.buildings.forEach(b=>{
         const d=TD_DEFS[b.type]; if(!d) return;
@@ -4622,7 +4574,7 @@ function updateTD(dt){
           if(b.type==='mage') G.parts.push({kind:'ambient',x:b.x,y:b.y-24,vx:0,vy:-8,t:0.3,max:0.3,color:'#c39bff',size:3});
           G.bullets.push({x:b.x,y:b.y-16,vx:Math.cos(b.face)*(b.type==='cannon'?430:560),vy:Math.sin(b.face)*(b.type==='cannon'?430:560),
             dmg, r:b.type==='cannon'?6:4, color:branch?.color||(b.type==='mage'?'#c39bff':(b.type==='cannon'?'#ffb84d':(b.type==='thunder'?'#ffe066':'#ffd94d'))),
-            pierce:branch?.pierce||0, hitTargets:branch?.pierce?new Set():null, slow:branch?.slow||d.slow||0, freeze:branch?.freeze||0, burn:branch?.burn||0, homing:b.type==='mage'?0.05:0, poison:0, chain:branch?.chain||d.chain||0, vamp:0, crit:0,
+            shieldBreak:branch?.shieldBreak, slowedBonus:branch?.slowedBonus, pierce:branch?.pierce||0, hitTargets:branch?.pierce?new Set():null, slow:branch?.slow||d.slow||0, freeze:branch?.freeze||0, burn:branch?.burn||0, homing:b.type==='mage'?0.05:0, poison:0, chain:branch?.chain||d.chain||0, vamp:0, crit:0,
             life:range/520+0.15, from:'t:'+b.type, wtype:b.type==='mage'||b.type==='thunder'?'staff':'bow', icon:b.type==='cannon'?'firebow':'bow', knock:b.type==='cannon'?5:0, splash:b.type==='cannon'?(branch?.splash||d.splash)*(1+0.15*(b.lv-1)):0});
           if(b.type==='cannon'){ cam.shake=Math.min(cam.shake+0.7,4); burst(b.x+Math.cos(b.face)*18,b.y-16+Math.sin(b.face)*18,3,'#ffb84d'); }
         }
@@ -4648,7 +4600,7 @@ function updateTD(dt){
       if(b.type==='poison'&&b.cloudT>0){
         b.cloudT-=dt;
         G.enemies.forEach(e=>{ if(!e.dead&&dist2(e,b)<d.trigR*d.trigR){ e.poisonT=Math.max(e.poisonT,0.6); } });
-        if(Math.random()<0.3) G.parts.push({kind:'ambient',x:b.x+rnd(-30,30),y:b.y+rnd(-16,10),vx:rnd(-4,4),vy:rnd(-16,-8),t:0.7,max:0.7,color:'#57d977',size:rnd(2.4,4.4)});
+        if(Math.random()<0.3) G.parts.push({kind:'ambient',x:b.x+rnd(-30,30),y:b.y+rnd(-16,10),vx:rnd(-4,4),vy:rnd(-16,-8),t:0.7,max:0.7,color:f.fire?'#ff9367':'#57d977',size:rnd(2.4,4.4)});
       }
       if(b.trigCd<=0){
         const trigR=b.type==='spike'?30:(d.trigR||56);
@@ -5205,7 +5157,11 @@ function drawTD(){
   }
   /* Corrosive cloud border matches the radius used for damage. */
   if(G.fogs) for(const fog of G.fogs){
-    if(isVisible(fog.x,fog.y,fog.r)) TavernRenderer.corrosion(ctx,fog,G.time,SETTINGS.quality);
+    if(!isVisible(fog.x,fog.y,fog.r)) continue;
+    if(fog.fire){
+      ctx.fillStyle='rgba(237,88,35,.23)'; ctx.strokeStyle='#ff9b5c'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(fog.x,fog.y,fog.r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    }else TavernRenderer.corrosion(ctx,fog,G.time,SETTINGS.quality);
   }
   /* 地印 */
   G.decals.forEach(d=>{
@@ -5436,6 +5392,7 @@ requestAnimationFrame(loop);
 
 /* ================= 输入 ================= */
 window.addEventListener('keydown',e=>{
+  if($('workshopScr').classList.contains('on')){ if(e.code==='Escape') closeWeaponShop(); return; }
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
   if(inLobby){ if(e.code==='KeyE' && !lobbyBlocked()) lobbyInteract(); return; }
@@ -5560,7 +5517,7 @@ setInterval(()=>{
     else if(G.buildings&&G.buildings[0]&&P&&Math.hypot(G.buildings[0].x-P.x, G.buildings[0].y-P.y)<84){ label='老虎机'; hot=true; }
   } else if(nearAction){
     hot=true;
-    label=nearAction.type==='chest'?'开箱':(nearAction.type==='drop'?'换武器':(nearAction.type==='portalLocked'?'裂隙锁着':'进裂隙'));
+    label=nearAction.type==='merchant'?'买武器':nearAction.type==='pool'?'补给':nearAction.type==='chest'?'开箱':(nearAction.type==='drop'?'换武器':(nearAction.type==='portalLocked'?'裂隙锁着':'进裂隙'));
   }
   if(btnSwapEl.textContent!==label) btnSwapEl.textContent=label;
   btnSwapEl.style.borderColor=hot?'#f5c542':'';
@@ -5593,96 +5550,90 @@ HEROES.forEach((h,i)=>{
     strip.appendChild(d);
   });
 })();
+function weaponCatalog(){
+  return WEAPONS.map((weapon,index)=>({id:weapon.name,weapon,cost:index===0?0:[12,18,38,75,140][weapon.rar]}))
+    .concat(FORGE_RECIPES.map(r=>({id:r.id,weapon:r.weapon,cost:r.gold})));
+}
+function hasWeapon(entry){
+  return entry.cost===0||META.forged.includes(entry.id);
+}
+function startingWeapon(){
+  return weaponCatalog().find(entry=>entry.id===META.startWeapon&&hasWeapon(entry))?.weapon||WEAPONS[0];
+}
 function refreshLobbyStats(){
-  const el=document.getElementById('lobbyStats'); if(!el) return;
-  el.textContent='🪙 金币 '+META.bank+'  |  🔮 魔晶 '+(META.gems||0)+'  |  💠 宝石（龙鳞） '+META.mats.scale+'  |  🍺 声望 · 冒险 '+META.runs+' 局'+(META.title?' · 称号「'+META.title+'」':'')+(META.freeSpin?' · 免费老虎机 ×'+META.freeSpin:'');
+  $('lobbyStats').textContent='金币 '+META.bank+' · 已冒险 '+META.runs+' 局'+(META.title?' · '+META.title:'');
 }
+let weaponShopFilter='all';
 function renderMetaShop(){
-  /* 同一份商店渲染到两处：隐藏的旧面板（兼容）与补给站打开的补给站页 */
-  [['metaBal','metaRuns','shopGrid'],['metaBal2','metaRuns2','shopGrid2']].forEach(ids=>{
-    const balEl=$(ids[0]), runEl=$(ids[1]), grid=$(ids[2]);
-    if(balEl) balEl.textContent=META.bank;
-    if(runEl) runEl.textContent=META.runs;
-    if(!grid) return;
-    grid.innerHTML='';
-    SHOP.forEach(it=>{
-      const lv=META.lv[it.key], maxed=lv>=it.max, afford=META.bank>=it.cost;
-      const b=document.createElement('button'); b.className='shop-item'; b.disabled=maxed||!afford;
-      b.innerHTML='<div class="sn">'+it.ico+' '+it.name+' <span style="color:var(--gold)">'+'●'.repeat(lv)+'○'.repeat(it.max-lv)+'</span></div><div class="sd">'+it.per+' / 级</div><div class="sc">'+(maxed?'已满级':it.cost+' 金币')+'</div>';
-      b.onclick=()=>{ if(META.bank<it.cost||META.lv[it.key]>=it.max) return; META.bank-=it.cost; META.lv[it.key]++; savePersist(); sfx.pickup(); renderMetaShop(); };
-      grid.appendChild(b);
-    });
-  });
   refreshLobbyStats();
-  renderGoldSink();
-  renderMirror();
-  renderForms();
+  const grid=$('weaponShopGrid');
+  $('weaponShopBalance').textContent=META.bank+' 金币';
+  const inDungeon=!inLobby&&G&&!G.td&&G.state==='play';
+  $('weaponShopClose').textContent=inDungeon?'回地牢':'回酒馆';
+  grid.replaceChildren();
+  const catalog=weaponCatalog().filter(entry=>weaponShopFilter==='all'||(weaponShopFilter==='owned'?hasWeapon(entry):(entry.weapon.type===weaponShopFilter||(weaponShopFilter==='bow'&&entry.weapon.type==='ranged'))));
+  catalog.sort((a,b)=>a.cost-b.cost);
+  for(const entry of catalog){
+    const {id,weapon:w,cost}=entry;
+    const owned=hasWeapon(entry);
+    const equipped=inDungeon?P.weapon.name===w.name:startingWeapon().name===w.name;
+    const locked=!owned&&w.achLock&&!META.ach.includes(w.achLock);
+    const short=Math.max(0,cost-META.bank);
+    const card=document.createElement('article');
+    card.className='weapon-shop-card';
+    const text=document.createElement('div');
+    text.innerHTML='<h3 class="'+RARCLS[w.rar]+'">'+w.name+'</h3><p>'+w.trait+'</p><small>伤害 '+w.dmg+(w.cost?' · 能量 '+w.cost:'')+'</small>';
+    const button=document.createElement('button');
+    button.className='ghostbtn';
+    button.dataset.weapon=id;
+    button.textContent=equipped?'装备中':owned?'装备':locked?'成就未达成':short?'还差 '+short+' 金币':cost+' 金币购买';
+    button.disabled=equipped||!!locked||(!owned&&short>0);
+    button.onclick=()=>{
+      if(!hasWeapon(entry)){
+        if(META.bank<cost||(w.achLock&&!META.ach.includes(w.achLock))) return;
+        META.bank-=cost;
+        META.forged.push(id);
+        sfx.coin();
+      }else sfx.pickup();
+      META.startWeapon=cost===0?null:id;
+      seenWeapon(w.name);
+      if(inDungeon){
+        const previous=P.weapon;
+        P.weapon=forgeWeapon(w);
+        if(P.backup?.name===w.name||!P.backup) P.backup=previous;
+        updateHUD();
+      }
+      savePersist();
+      renderMetaShop();
+      grid.querySelector('[data-weapon="'+CSS.escape(id)+'"]')?.focus();
+    };
+    card.append(text,button);
+    grid.appendChild(card);
+  }
 }
-function renderMirror(){
-  const bal=$('mirrorBal'); if(bal) bal.textContent=META.gems||0;
-  const grid=$('mirrorGrid'); if(!grid) return;
-  grid.innerHTML='';
-  MIRROR.forEach(it=>{
-    const lv=(META.mirror&&META.mirror[it.key])||0, maxed=lv>=it.max, cost=maxed?null:it.costs[lv];
-    const afford=!maxed&&(META.gems||0)>=cost;
-    const b=document.createElement('button'); b.className='shop-item'; b.disabled=maxed||!afford;
-    b.innerHTML='<div class="sn">'+it.ico+' '+it.name+' <span style="color:var(--purple)">'+'●'.repeat(lv)+'○'.repeat(it.max-lv)+'</span></div><div class="sd">'+it.per+'（现 '+lv+' 级）</div><div class="sc">'+(maxed?'已满级':cost+' 魔晶')+'</div>';
-    b.onclick=()=>{ const l2=(META.mirror[it.key]||0); if(l2>=it.max||(META.gems||0)<it.costs[l2]) return; META.gems-=it.costs[l2]; META.mirror[it.key]=l2+1; savePersist(); sfx.level(); showToast('🪞 圣镜「'+it.name+'」升到 '+(l2+1)+' 级 · 下一局生效'); renderMetaShop(); };
-    grid.appendChild(b);
-  });
+function openWeaponShop(){
+  if(!inLobby&&G?.state==='play') paused=true;
+  weaponShopFilter='all';
+  $('weaponShopFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='all')));
+  renderMetaShop();
+  $('workshopScr').classList.add('on');
+  $('weaponShopClose').focus();
 }
-function renderForms(){
-  const el=$('formGrid'); if(!el) return;
-  let html='<div class="forge-grid">';
-  Object.keys(FORMS).forEach(name=>{
-    const f=FORMS[name], owned=!!(META.forms&&META.forms[name]), afford=(META.gems||0)>=f.cost;
-    html+='<div class="forge-card"><div class="fn">⚔ '+name+' · 形态II「'+f.form+'」</div><div class="fc">'+f.desc+'<br>解锁后，这把武器每次出场都自动是形态 II。</div>'+
-      (owned?'<button class="ghostbtn" disabled style="opacity:.6">✔ 已解锁 · 自动生效</button>'
-            :'<button class="ghostbtn" data-form="'+name+'" '+(afford?'':'disabled style="opacity:.45"')+'>🔮 解锁 · '+f.cost+' 魔晶'+(afford?'':'（魔晶不足）')+'</button>')+'</div>';
-  });
-  html+='</div>';
-  el.innerHTML=html;
-  el.querySelectorAll('[data-form]').forEach(b=>{ b.onclick=()=>{ const name=b.getAttribute('data-form'), f=FORMS[name]; if(!f||META.forms[name]||(META.gems||0)<f.cost) return; META.gems-=f.cost; META.forms[name]=1; savePersist(); sfx.level(); showToast('⚔ '+name+' 形态II「'+f.form+'」已解锁！'); renderMetaShop(); }; });
+function closeWeaponShop(){
+  $('workshopScr').classList.remove('on');
+  if(!inLobby&&G?.state==='play') paused=false;
 }
-function renderGoldSink(){
-  const el=$('goldSink'); if(!el) return;
-  el.innerHTML='<div class="shop-grid">'+
-    '<button class="shop-item" id="gsLottery"><div class="sn">🎰 金币抽奖</div><div class="sd">随机出：碎铁×3 / 魔尘×2 / 龙鳞×1 / 免费老虎机×1 / 金币 180 / 休整增益</div><div class="sc">100 金币 / 次</div></button>'+
-    '<button class="shop-item" id="gsIron"><div class="sn">⛓ 换碎铁 ×2</div><div class="sd">金币直接换合成材料</div><div class="sc">40 金币</div></button>'+
-    '<button class="shop-item" id="gsDust"><div class="sn">✦ 换魔尘 ×1</div><div class="sd">金币直接换合成材料</div><div class="sc">120 金币</div></button>'+
-    '<button class="shop-item" id="gsScale"><div class="sn">🐉 换龙鳞 ×1</div><div class="sd">金币直接换合成材料</div><div class="sc">350 金币</div></button></div>';
-  const dis=(id,on)=>{ const b=$(id); if(b) b.disabled=!on; };
-  dis('gsLottery',META.bank>=100); dis('gsIron',META.bank>=40); dis('gsDust',META.bank>=120); dis('gsScale',META.bank>=350);
-  const lot=$('gsLottery'); if(lot) lot.onclick=()=>{ if(META.bank<100) return; META.bank-=100; const r=Math.random(); let msg='';
-    if(r<0.28){ META.mats.iron+=3; msg='抽中碎铁 ×3！'; } else if(r<0.5){ META.mats.dust+=2; msg='抽中魔尘 ×2！'; }
-    else if(r<0.62){ META.mats.scale+=1; msg='抽中龙鳞 ×1！'; } else if(r<0.78){ META.freeSpin=(META.freeSpin||0)+1; msg='抽中免费老虎机 ×1（塔防里用）！'; }
-    else if(r<0.92){ META.bank+=180; msg='抽中金币 180，净赚 80！'; } else { META.rest=1; msg='抽中休整增益：下一局生命 +2、能量 +60（篝火同款）！'; }
-    savePersist(); sfx.chest(); showToast('🎰 '+msg); renderMetaShop(); };
-  const buy=(id,cost,fn,msg)=>{ const b=$(id); if(b) b.onclick=()=>{ if(META.bank<cost) return; META.bank-=cost; fn(); savePersist(); sfx.coin(); showToast(msg); renderMetaShop(); }; };
-  buy('gsIron',40,()=>{ META.mats.iron+=2; },'已兑换碎铁 ×2');
-  buy('gsDust',120,()=>{ META.mats.dust+=1; },'已兑换魔尘 ×1');
-  buy('gsScale',350,()=>{ META.mats.scale+=1; },'已兑换龙鳞 ×1');
-}
-renderMetaShop();
+$('weaponShopClose').onclick=closeWeaponShop;
+$('weaponShopFilters').onclick=ev=>{
+  const b=ev.target.closest('[data-filter]');
+  if(!b) return;
+  weaponShopFilter=b.dataset.filter;
+  $('weaponShopFilters').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  renderMetaShop();
+};
+refreshLobbyStats();
 refreshCheckpointUI();
-/* ================= 武器工坊页面 ================= */
-function renderForge(){
-  const bar=$('matBar');
-  bar.innerHTML='<span style="color:var(--gold)"><img class="ico" src="data:image/png;base64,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" alt=""> 金库 '+META.bank+' 金币</span>'+MATS.map(m=>'<span style="color:'+m.color+'">'+m.ico+' '+m.name+' ×'+META.mats[m.id]+'</span>').join('')+
-    '<span>武器库：'+(META.forged.length? META.forged.map(id=>{ const r=FORGE_RECIPES.find(x=>x.id===id); return r?r.name:id; }).join('、') : '空')+'</span>';
-  const grid=$('forgeGrid'); grid.innerHTML='';
-  FORGE_RECIPES.forEach(r=>{
-    const owned=META.forged.includes(r.id), equipped=META.startWeapon===r.id, afford=canAffordRecipe(r);
-    const card=document.createElement('div'); card.className='forge-card';
-    card.innerHTML='<div class="fn"><span class="'+RARCLS[r.weapon.rar]+'">'+r.name+'</span></div>'+
-      '<div class="fc">配方来源：'+r.from+'<br>消耗：<b>'+recipeCostText(r)+'</b><br>属性：伤害 '+r.weapon.dmg+' · '+r.weapon.trait+'</div>';
-    const b=document.createElement('button'); b.className='ghostbtn';
-    if(equipped){ b.textContent='✔ 已设为开局武器（点击取消）'; b.onclick=()=>{ META.startWeapon=null; savePersist(); sfx.pickup(); renderForge(); }; }
-    else if(owned){ b.textContent='设为开局武器'; b.onclick=()=>{ META.startWeapon=r.id; savePersist(); sfx.pickup(); renderForge(); }; }
-    else { b.textContent=afford?'⚒ 合成':'材料/金币不足'; b.disabled=!afford; b.onclick=()=>{ if(!canAffordRecipe(r)) return; META.bank-=r.cost.gold; MATS.forEach(m=>{ if(r.cost[m.id]) META.mats[m.id]-=r.cost[m.id]; }); META.forged.push(r.id); savePersist(); sfx.chest(); renderForge(); renderMetaShop(); }; }
-    card.appendChild(b); grid.appendChild(card);
-  });
-}
+
 /* ================= 地图模式页面 ================= */
 const FLOOR_MONSTERS=[
   '史莱姆 · 哥布林 · 蝙蝠 · 狼','史莱姆 · 哥布林 · 蜘蛛 · 狼 · 蝙蝠','骷髅战士 · 兽人 · 蜘蛛 · 哥布林 · 狼',
@@ -5690,41 +5641,45 @@ const FLOOR_MONSTERS=[
   '骷髅战士 · 蜘蛛 · 邪教徒 · 狼群','兽人 · 骷髅战士 · 邪教徒 · 巨魔','全怪种混编 · 精英频出','金骷髅神射手 · 骨瞳（终局 Boss）· 邪教徒 · 骷髅战士'
 ];
 /* 各层具名 Boss 提示（地图模式详情用） */
-const FLOOR_BOSS={3:'中途 Boss：兽人蛮王 · 铁颅（重锤砸地 / 冲锋 / 狂怒）· 专属掉落「雷电战锤」',6:'中途 Boss：巨蛤蟆 · 吞泽咕噜王（跳压 / 舌头抓人 / 喷毒液 / 召唤小蛤蟆）· 专属掉落「影牙毒匕」',8:'中途 Boss：云蛇飞龙 · 苍岚（俯冲 / 喷毒雾 / 召唤狂风）· 专属掉落「凤凰羽杖」',10:'终局 Boss：金骷髅神射手 · 骨瞳（三连射 / 穿透箭 / 召唤骷髅）· 专属掉落「虚空魔典」'};
+const FLOOR_BOSS={3:'中途 Boss：兽人蛮王 · 铁颅（重锤砸地 / 冲锋 / 狂怒）',6:'中途 Boss：巨蛤蟆 · 吞泽咕噜王（跳压 / 舌头抓人 / 喷毒液 / 召唤小蛤蟆）',8:'中途 Boss：云蛇飞龙 · 苍岚（俯冲 / 喷毒雾 / 召唤狂风）',10:'终局 Boss：金骷髅神射手 · 骨瞳（三连射 / 穿透箭 / 召唤骷髅）'};
 let selMapFloor=1;
 function floorStatus(f){ if(META.won||META.best>f) return ['done','✔ 已通关']; if(META.best===f) return ['now','▶ 已到达']; return ['todo','未通关']; }
 function renderMapMode(){
-  const grid=$('mapGrid'); grid.innerHTML='';
-  for(let f=1;f<=TOTAL_FLOORS;f++){
-    const th=THEMES[f-1], st=floorStatus(f);
-    const b=document.createElement('button'); b.className='map-card'+(selMapFloor===f?' sel':'');
-    b.innerHTML='<span class="mf"><span class="swatch" style="background:'+th.floor+'"></span>第 '+f+' 层 · '+FLOOR_NAMES[f-1]+'<span class="badge '+st[0]+'">'+st[1]+'</span></span>'+
-      '<div class="mt">怪物：'+FLOOR_MONSTERS[f-1]+'<br>推荐强度：生命 '+(7+(f-1)*2)+' · 武器伤害 '+(6+f*3)+' 左右 · 精英率 '+(6+f)+' %</div>';
-    b.onclick=()=>{ selMapFloor=f; renderMapMode(); };
+  const grid=$('mapGrid');
+  grid.replaceChildren();
+  for(let floor=1;floor<=TOTAL_FLOORS;floor++){
+    const [status]=floorStatus(floor);
+    const locked=!META.won&&floor>META.best;
+    const b=document.createElement('button');
+    b.className='map-card'+(selMapFloor===floor?' sel':'');
+    b.innerHTML='<span class="mf">第 '+floor+' 层 · '+FLOOR_NAMES[floor-1]+'<span class="badge '+status+'">'+
+      (locked?'未解锁':status==='done'?'已通关':'可进入')+'</span></span>';
+    b.onclick=()=>{ selMapFloor=floor; renderMapMode(); };
     grid.appendChild(b);
   }
-  const f=selMapFloor, th=THEMES[f-1], st=floorStatus(f);
-  $('mapDetail').innerHTML='<b>第 '+f+' 层 · '+FLOOR_NAMES[f-1]+'</b>（'+st[1]+'）<br>主题色调：<span class="swatch" style="background:'+th.floor+'"></span>地面 <span class="swatch" style="background:'+th.wall+'"></span>墙体<br>怪物阵容：'+FLOOR_MONSTERS[f-1]+(FLOOR_BOSS[f]?'<br><span style="color:#ff8a8a">'+FLOOR_BOSS[f]+'</span>':'')+'<br>推荐强度：生命 '+(7+(f-1)*2)+' · 武器伤害 '+(6+f*3)+' 左右'+(f===TOTAL_FLOORS?' · Boss 血量 980，先清小怪再打王':'')+'<br><button class="bigbtn" id="btnStartFloor" style="margin-top:10px">从第 '+f+' 层开始 ▸</button>';
-  $('btnStartFloor').onclick=()=>startRunFromFloor(f);
+  const floor=selMapFloor;
+  const locked=!META.won&&floor>META.best;
+  $('mapDetail').textContent=locked?'通关第 '+(floor-1)+' 层后解锁。':FLOOR_BOSS[floor]||'敌人：'+FLOOR_MONSTERS[floor-1];
+  $('btnStartFloor').disabled=locked;
+  $('btnStartFloor').onclick=()=>startRunFromFloor(floor);
 }
 function startRunFromFloor(f){
+  if(!Number.isInteger(f)||f<1||f>TOTAL_FLOORS||(!META.won&&f>META.best)) return;
   $('mapScr').classList.remove('on');
   startRun(selHero);
   if(f>1){
     G.floor=f;
     P.maxhp+=(f-1)*1; P.hp=P.maxhp;
     G.buffs.dmg*=1+0.10*(f-1);
-    G.coins+=(f-1)*30; G.coinTotal+=(f-1)*30;
     const pool=[...BUFFS].sort(()=>Math.random()-0.5).slice(0,Math.min(4,f-1));
     pool.forEach(b=>b.apply());
     genFloor(); updateHUD(); updateBuffBar();
     showToast('地图模式 · 空降第 '+f+' 层（已补 '+pool.length+' 个天赋）');
   }
 }
-$('btnForgeBack').onclick=()=>{ $('forgeScr').classList.remove('on'); renderMetaShop(); };
 $('btnMapBack').onclick=()=>$('mapScr').classList.remove('on');
 $('btnEndless').onclick=()=>{ startTD(); };
-$('btnReroll').onclick=()=>{ if(!G||G.rerolled||G.coins<30) return; G.coins-=30; G.rerolled=true; sfx.coin(); renderBuffChoices(); updateHUD(); };
+$('btnReroll').onclick=()=>{ if(!G||G.rerolled) return; G.rerolled=true; sfx.pickup(); renderBuffChoices(); updateHUD(); };
 $('btnCheckpoint').onclick=()=>startFromCheckpoint();
 $('btnCheckpointMenu').onclick=()=>startFromCheckpoint();
 function syncAttackMode(){
@@ -5744,12 +5699,11 @@ function toggleAttackMode(){
 $('btnAuto').onclick=toggleAttackMode;
 syncAttackMode();
 $('btnStart').onclick=()=>{ DAILY_RUN=false; startRun(selHero); };
-/* 难度选择（营地）：写入存档，怪的血量/伤害与魔晶倍率按难度走 */
 function syncDiffBtns(){ document.querySelectorAll('#diffRow .diffbtn').forEach(b=>b.classList.toggle('sel', b.getAttribute('data-diff')===META.diff)); refreshLobbyStats(); }
 document.querySelectorAll('#diffRow .diffbtn').forEach(b=>{ b.onclick=()=>{ META.diff=b.getAttribute('data-diff'); savePersist(); syncDiffBtns(); showToast('难度：'+DIFF().label); beep(660,0.06,'square',0.03); }; });
 syncDiffBtns();
-/* 结算页「回城升级再战」：回营地并直接打开补给站（圣镜 / 形态都在那里） */
-const _bes=$('btnEndShop'); if(_bes) _bes.onclick=()=>{ $('endScr').classList.remove('on'); $('hud').classList.remove('on'); $('tdHud').classList.remove('on'); $('topBtns').classList.remove('on'); $('menuScr').classList.add('on'); running=false; G=null; setLobbyMode(true); renderMetaShop(); $('workshopScr').classList.add('on'); };
+$('btnEndShop').onclick=()=>{ $('endScr').classList.remove('on'); $('hud').classList.remove('on'); $('tdHud').classList.remove('on'); $('topBtns').classList.remove('on'); setLobbyMode(true); openWeaponShop(); };
+$('btnWeaponShop').onclick=openWeaponShop;
 $('btnAgain').onclick=()=>{ if(lastEndMode==='td') startTD(); else startRun(selHero); };
 $('btnEndEndless').onclick=()=>{ startTD(); };
 $('btnMenu2').onclick=()=>{ $('endScr').classList.remove('on'); $('hud').classList.remove('on'); $('tdHud').classList.remove('on'); $('tdPanel').classList.remove('on'); $('topBtns').classList.remove('on'); $('menuScr').classList.add('on'); running=false; G=null; setLobbyMode(true); renderMetaShop(); refreshCheckpointUI(); };
@@ -5796,7 +5750,6 @@ $('btnTDNext').onclick=()=>{ if(G&&G.td&&G.phase==='prep') tdStartWave(true); };
 $('btnTDQuit').onclick=()=>{ if(G&&G.td&&G.state==='play') tdEnd(true); };
 $('btnTDPanelClose').onclick=()=>closeTDPanel();
 $('btnTDCancel').onclick=()=>{ if(G&&G.td&&(G.placing||G.moving)){ if(G.moving){ G.coins+=20; G.moving=null; showToast('已取消搬家（20 金币已退）'); } else { G.placing=null; G.placePending=null; showToast('已取消放置（背包没扣）'); } tdSetHint(''); updateTDHud(true); } };
-$('btnWorkshopBack').onclick=()=>{ $('workshopScr').classList.remove('on'); renderMetaShop(); };
 
 /* ================= 出发营地（可走动据点） =================
    开始界面是一座能走动的 2D 像素废墟营地：地牢裂隙进地牢、锻造台+武器架开武器工坊、
@@ -5813,18 +5766,11 @@ function setLobbyMode(on){
   if(on){ initLobby(); LOB.p.x=500; LOB.p.y=436; LOB.p.face=Math.PI/2; LOB.target=null; LOB.near=null; const pr=$('prompt'); if(pr) pr.style.display='none'; }
 }
 function lobbyBlocked(){
-  return ['forgeScr','mapScr','workshopScr','buffScr','pauseScr','endScr','setScr','dailyScr','taskScr','metaScr','restScr','heroRoster'].some(id=>{ const el=$(id); return el&&el.classList.contains('on'); });
+  return ['mapScr','workshopScr','buffScr','pauseScr','endScr','setScr','dailyScr','taskScr','metaScr','restScr','heroRoster'].some(id=>{ const el=$(id); return el&&el.classList.contains('on'); });
 }
 function renderRest(){
   const st=$('restState'); if(st) st.textContent=META.rest?'已休整 ✔ 下一局地牢：生命上限 +2、能量上限 +60（进局后消耗）。':'下一局地牢：生命上限 +2、能量上限 +60（休整增益只生效一局）。';
   const bd=$('btnRestDo'); if(bd) bd.textContent=META.rest?'已休整（下一局生效）':'在休息区休整';
-  const tl=$('trialList'); if(!tl) return;
-  const pool=WEAPONS.filter(w=>w.rar>=1&&!w.achLock);
-  tl.innerHTML=pool.map(w=>{
-    const dps=(w.dmg/Math.max(0.05,w.rate)*(w.pellets||1)).toFixed(0);
-    return '<div class="inv-row"><div><div class="in"><span class="'+RARCLS[w.rar]+'">'+w.name+'</span></div><div class="id2">单发 '+w.dmg+' · 射速 '+(w.rate?w.rate+'s':'近战')+' · 理论秒伤约 '+dps+' · '+w.trait+'</div></div><button class="ghostbtn" data-trial="'+w.name+'">下一局试用</button></div>';
-  }).join('');
-  tl.querySelectorAll('[data-trial]').forEach(b=>{ b.onclick=()=>{ META.trial=b.getAttribute('data-trial'); savePersist(); showToast('🎯 已定试用武器：'+META.trial+'，下一局开局自带（只生效一局）'); sfx.pickup(); }; });
 }
 function lobbyHint(txt){ const h=$('modeHint'); if(h) h.textContent=txt; beep(520,0.07,'triangle',0.035,180); }
 function hideLobbyPrompt(){ const pr=$('prompt'); if(pr) pr.style.display='none'; }
@@ -5842,13 +5788,13 @@ function initLobby(){
     {id:'portal', x:500, y:150, r:88, label:'地牢入口 · 紫色传送门', act(){ DAILY_RUN=false; startRun(selHero); }},
     {id:'checkpoint', x:372, y:150, r:58, label:'记忆水晶 · 检查点', act(){ if(CHECKPOINT) startFromCheckpoint(); }},
     {id:'board', x:298, y:160, r:62, label:'酒馆公告 · 每日更新', act(){ openDaily(); hideLobbyPrompt(); }},
-    {id:'dex', x:160, y:140, r:56, label:'藏书架 · 配方 / 图鉴成就', act(){ renderMetaPanel(); $('metaScr').classList.add('on'); hideLobbyPrompt(); }},
+    {id:'dex', x:160, y:140, r:56, label:'藏书架 · 图鉴成就', act(){ renderMetaPanel(); $('metaScr').classList.add('on'); hideLobbyPrompt(); }},
     {id:'task', x:838, y:160, r:74, label:'任务板 · 每日/每周/悬赏/主线', act(){ openTasks(); hideLobbyPrompt(); }},
-    {id:'forge', x:150, y:274, r:90, label:'铁匠台 · 武器工坊', act(){ renderForge(); $('forgeScr').classList.add('on'); hideLobbyPrompt(); }},
-    {id:'rack', x:150, y:414, r:78, label:'武器架 · 武器工坊', act(){ renderForge(); $('forgeScr').classList.add('on'); hideLobbyPrompt(); }},
+    {id:'forge', x:150, y:274, r:90, label:'铁匠台 · 武器商店', act(){ openWeaponShop(); hideLobbyPrompt(); }},
+    {id:'rack', x:150, y:414, r:78, label:'武器架 · 武器商店', act(){ openWeaponShop(); hideLobbyPrompt(); }},
     {id:'map', x:838, y:378, r:96, label:'地图桌 · 选层开打', act(){ renderMapMode(); $('mapScr').classList.add('on'); hideLobbyPrompt(); }},
-    {id:'workshop', x:170, y:508, r:88, label:'酒吧 · 补给站', act(){ renderMetaShop(); $('workshopScr').classList.add('on'); hideLobbyPrompt(); }},
-    {id:'fire', x:500, y:282, r:74, label:'休息区 · 回状态/试武器', act(){ renderRest(); $('restScr').classList.add('on'); hideLobbyPrompt(); }},
+    {id:'workshop', x:170, y:508, r:88, label:'酒吧 · 补给站', act(){ openWeaponShop(); hideLobbyPrompt(); }},
+    {id:'fire', x:500, y:282, r:74, label:'休息区 · 回状态', act(){ renderRest(); $('restScr').classList.add('on'); hideLobbyPrompt(); }},
     {id:'endless', x:862, y:512, r:80, label:'无尽之门 · 无尽塔防（守能量水晶）', act(){ startTD(); }},
   ];
   lobbyHeroList().forEach(o=>{ zones.push({id:'hero'+o.i, hero:o.i, x:368+o.slot*88, y:516, r:56, label:'同伴 · '+o.h.name, act(){ selectLobbyHero(o.i); }}); });
@@ -5931,10 +5877,7 @@ function updateLobby(dt){
     pr.style.display='block';
   } else pr.style.display='none';
 }
-function lobbyWeapon(){
-  if(META.startWeapon){ const rec=FORGE_RECIPES.find(r=>r.id===META.startWeapon); if(rec) return rec.weapon; }
-  return WEAPONS[0];
-}
+function lobbyWeapon(){ return startingWeapon(); }
 function lobbyPlate(x,y,txt,hot){
   ctx.font='bold 11px sans-serif';
   const w=ctx.measureText(txt).width+16;
@@ -6229,7 +6172,6 @@ const DAILY_MODS=[
   {id:'power', name:'力量潮汐', desc:'今日挑战局内全部伤害 +15%。'}
 ];
 function dailyMod(){ return DAILY_MODS[daySeed()%DAILY_MODS.length]; }
-function dailyWeapon(){ const pool=WEAPONS.filter(w=>w.rar>=2); return seededPick(pool,7); }
 const DAILY_TASK_POOL=[
   {id:'kills', name:'今日讨伐', desc:'任意模式击杀怪物', target:30, reward:110, unit:'只'},
   {id:'floor', name:'深入地牢', desc:'地牢到达层数', target:4, reward:140, unit:'层'},
@@ -6256,9 +6198,9 @@ const WEEKLY_TASKS=[
   {id:'wk_td', kind:'td', name:'本周守夜', desc:'本周无尽塔防守住波次（单局最高）', target:12, reward:280, unit:'波'}
 ];
 const BOUNTY_POOL=[
-  {kind:'elite', name:'悬赏 · 精英讨伐令', desc:'本周内击杀精英怪', target:8, unit:'只', gems:15},
-  {kind:'kills', name:'悬赏 · 清道夫令', desc:'本周内击杀怪物', target:250, unit:'只', gems:12},
-  {kind:'chests', name:'悬赏 · 寻宝令', desc:'本周内打开宝箱', target:10, unit:'个', gems:10}
+  {kind:'elite', name:'悬赏 · 精英讨伐令', desc:'本周内击杀精英怪', target:8, unit:'只'},
+  {kind:'kills', name:'悬赏 · 清道夫令', desc:'本周内击杀怪物', target:250, unit:'只'},
+  {kind:'chests', name:'悬赏 · 寻宝令', desc:'本周内打开宝箱', target:10, unit:'个'}
 ];
 function bountyTask(){ let x=0; const k=weekKey(); for(let i=0;i<k.length;i++) x=(x*31+k.charCodeAt(i))>>>0; return BOUNTY_POOL[x%BOUNTY_POOL.length]; }
 function weeklyProg(kind,val){
@@ -6273,15 +6215,15 @@ function claimWeekly(id){
   const t=WEEKLY_TASKS.find(t=>t.id===id); if(!t) return;
   const st=weeklyState();
   if(st.claimed.includes(id)||(st.prog[t.kind]||0)<t.target) return;
-  st.claimed.push(id); META.bank+=t.reward; savePersist(); renderMetaShop();
-  showToast('🎁 每周任务奖励 +'+t.reward+' 金币已进金库'); sfx.level();
+  st.claimed.push(id); savePersist(); renderMetaShop();
+  showToast('任务已完成'); sfx.level();
   renderDaily(); checkAch();
 }
 function claimBounty(){
   const st=weeklyState(), b=bountyTask();
   if(st.bountyClaimed||(st.prog.bounty||0)<b.target) return;
-  st.bountyClaimed=true; META.gems=(META.gems||0)+b.gems; savePersist();
-  showToast('🎯 悬赏完成！奖励 +'+b.gems+' 魔晶已存入圣镜账户'); sfx.level();
+  st.bountyClaimed=true; savePersist();
+  showToast('悬赏已完成'); sfx.level();
   renderDaily(); checkAch();
 }
 /* ---------- 主线任务（永久进度，取自累计战绩） ---------- */
@@ -6299,16 +6241,16 @@ function claimMain(id){
   const t=MAIN_TASKS.find(t=>t.id===id); if(!t) return;
   const cl=mainClaimed();
   if(cl.includes(id)||t.stat()<t.target) return;
-  cl.push(id); META.bank+=t.reward; savePersist(); renderMetaShop();
-  showToast('🎁 主线任务奖励 +'+t.reward+' 金币已进金库'); sfx.level();
+  cl.push(id); savePersist(); renderMetaShop();
+  showToast('任务已完成'); sfx.level();
   renderDaily(); checkAch();
 }
 function claimDaily(id){
   const t=dailyTasks().find(t=>t.id===id); if(!t) return;
   const st=dailyState();
   if(st.claimed.includes(id)||(st.prog[id]||0)<t.target) return;
-  st.claimed.push(id); META.bank+=t.reward; savePersist(); renderMetaShop();
-  showToast('🎁 今日任务奖励 +'+t.reward+' 金币已进金库'); sfx.level();
+  st.claimed.push(id); savePersist(); renderMetaShop();
+  showToast('任务已完成'); sfx.level();
   /* 两个今日任务全做完：额外大奖 —— 一次免费老虎机（无尽塔防里用） */
   if(!st.bonus && dailyTasks().every(x=>st.claimed.includes(x.id))){
     st.bonus=true; META.freeSpin=(META.freeSpin||0)+1; savePersist();
@@ -6319,21 +6261,19 @@ function claimDaily(id){
 function pbar(p,t){ const pc=Math.min(100,Math.round(Math.min(p,t)/Math.max(1,t)*100)); return '<div class="pbar"><i style="width:'+pc+'%"></i></div>'; }
 function taskCard(title,desc,p,t,unit,rewardTxt,claimed,claimAttr){
   const done=p>=t;
-  return '<div class="daily-card"><div class="dt">'+title+'</div><div class="dd">'+desc+'：'+Math.min(p,t)+' / '+t+' '+unit+' · 奖励 '+rewardTxt+'</div>'+pbar(p,t)
-    +(claimed?'<div class="dd" style="color:var(--gold)">已领取 ✔</div>':(done?'<button class="ghostbtn" '+claimAttr+'>领取 '+rewardTxt+'</button>':'<div class="dd">进行中…</div>'))+'</div>';
+  return '<div class="daily-card"><div class="dt">'+title+'</div><div class="dd">'+desc+'：'+Math.min(p,t)+' / '+t+' '+unit+''+'</div>'+pbar(p,t)
+    +(claimed?'<div class="dd" style="color:var(--gold)">已领取 ✔</div>':(done?'<button class="ghostbtn" '+claimAttr+'>标记完成'+'</button>':'<div class="dd">进行中…</div>'))+'</div>';
 }
 /* 酒馆公告面板：只放公告（每日更新 / 活动 / 版本更新 / 限时武器），不放任务 */
 function renderNotice(){
   const d=new Date(), wd=['日','一','二','三','四','五','六'][d.getDay()];
   const dateEl=$('dailyDate'); if(!dateEl) return;
   dateEl.textContent='📅 '+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 · 星期'+wd+'（每天 0 点按日期刷新）';
-  const dm=dailyMod(), dw=dailyWeapon();
+  const dm=dailyMod();
   let h='<div class="task-sec">📢 每日更新</div>';
   h+='<div class="daily-card"><div class="dt">🎲 每日随机挑战 · '+dm.name+'</div><div class="dd">'+dm.desc+' 点下方「开始今日挑战」按这套规则开一局。</div></div>';
   h+='<div class="task-sec">🎉 活动</div>';
   h+='<div class="daily-card"><div class="dt">🎉 限时活动 · 今日挑战</div><div class="dd">按今日规则开一局地牢，局内全程享受「'+dm.name+'」加成。任务进度与奖励在酒馆右侧的<b style="color:var(--gold)">任务板</b>上查看和领取，公告这边只发消息。</div></div>';
-  h+='<div class="task-sec">⏳ 限时武器</div>';
-  h+='<div class="daily-card"><div class="dt">⏳ 今日限时武器 · <span class="'+RARCLS[dw.rar]+'">'+dw.name+'</span></div><div class="dd">伤害 '+dw.dmg+' · '+dw.trait+'。只在今日挑战局里开局自带，不进武器库，明天 0 点换下一把。</div></div>';
   h+='<div class="task-sec">📜 版本更新</div>';
   h+='<div class="daily-card"><div class="dt">📜 本次更新</div><div class="dd">· 任务板与酒馆公告正式拆分：任务板只看任务，公告只看公告<br>· 酒馆右下角新增「无尽之门」，开始界面与结算页也能直达无尽模式<br>· 游戏更名《暗黑大陆酒馆》，能量球统一改名能量水晶<br>· 新角色晨光牧师·薇拉加入站台，新增 9 位 Boss 与精英词缀怪</div></div>';
   $('dailyBody').innerHTML=h;
@@ -6345,20 +6285,20 @@ function renderTasks(){
   const td=$('taskDate'); if(td) td.textContent='每日任务每天 0 点刷新 · 每周与悬赏任务每周刷新 · 主线任务永久保留进度';
   let h='<div class="task-sec">📌 每日任务</div>';
   dailyTasks().forEach(t=>{
-    h+=taskCard('📌 今日任务 · '+t.name, t.desc, st.prog[t.id]||0, t.target, t.unit, t.reward+' 金币', st.claimed.includes(t.id), 'data-claim="'+t.id+'"');
+    h+=taskCard('📌 今日任务 · '+t.name, t.desc, st.prog[t.id]||0, t.target, t.unit, '完成记录', st.claimed.includes(t.id), 'data-claim="'+t.id+'"');
   });
   h+='<div class="daily-card"><div class="dt">🎁 每日全清额外奖励</div><div class="dd">两个今日任务都做完，再送 <b style="color:var(--gold)">免费老虎机 ×1</b>（进无尽塔防摇老虎机时可用）。当前可用免费次数：<b style="color:var(--gold)">'+(META.freeSpin||0)+'</b>'+(st.bonus?' · 今日全清奖励已领':'')+'</div></div>';
   h+='<div class="task-sec">📅 每周任务</div>';
   WEEKLY_TASKS.forEach(t=>{
-    h+=taskCard('📅 '+t.name, t.desc, wst.prog[t.kind]||0, t.target, t.unit, t.reward+' 金币', wst.claimed.includes(t.id), 'data-wclaim="'+t.id+'"');
+    h+=taskCard('📅 '+t.name, t.desc, wst.prog[t.kind]||0, t.target, t.unit, '完成记录', wst.claimed.includes(t.id), 'data-wclaim="'+t.id+'"');
   });
   h+='<div class="task-sec">🎯 悬赏任务（本周）</div>';
   const b=bountyTask();
-  h+=taskCard('🎯 '+b.name, b.desc, wst.prog.bounty||0, b.target, b.unit, b.gems+' 魔晶', !!wst.bountyClaimed, 'data-bclaim="1"');
+  h+=taskCard('🎯 '+b.name, b.desc, wst.prog.bounty||0, b.target, b.unit, '完成记录', !!wst.bountyClaimed, 'data-bclaim="1"');
   h+='<div class="task-sec">🏰 主线任务</div>';
   const cl=mainClaimed();
   MAIN_TASKS.forEach(t=>{
-    h+=taskCard('🏰 主线 · '+t.name, t.desc, t.stat(), t.target, t.unit, t.reward+' 金币', cl.includes(t.id), 'data-mclaim="'+t.id+'"');
+    h+=taskCard('🏰 主线 · '+t.name, t.desc, t.stat(), t.target, t.unit, '完成记录', cl.includes(t.id), 'data-mclaim="'+t.id+'"');
   });
   body.innerHTML=h;
   body.querySelectorAll('[data-claim]').forEach(x=>{ x.onclick=()=>claimDaily(x.getAttribute('data-claim')); });
@@ -6375,17 +6315,17 @@ const ACH=[
   {id:'k100', name:'百人斩', desc:'累计击杀 100 只怪', reward:'称号「百人斩」', test(){ return META.totalKills>=100; }},
   {id:'k600', name:'地牢清道夫', desc:'累计击杀 600 只怪', reward:'皮肤「鎏金战甲」（图鉴页可开关）', test(){ return META.totalKills>=600; }},
   {id:'f5', name:'深入地牢', desc:'到达第 5 层', reward:'永久天赋：移速 +5%（每局生效）', test(){ return META.best>=5; }},
-  {id:'win', name:'征服地牢', desc:'击败骷髅王通关一次', reward:'新武器「王座审判者」进掉落池 + 称号「地牢征服者」', test(){ return META.won; }},
+  {id:'win', name:'征服地牢', desc:'击败骷髅王通关一次', reward:'新武器「王座审判者」开放购买 + 称号「地牢征服者」', test(){ return META.won; }},
   {id:'boss3', name:'Boss 猎手', desc:'累计击杀 Boss（中途 Boss 也算）3 次', reward:'解锁新角色「驭兽师·阿岚」', test(){ return META.bossKills>=3; }},
-  {id:'forge1', name:'初次合成', desc:'在武器工坊合成 1 把武器', reward:'金库 +100 金币', test(){ return META.forged.length>=1; }},
+  {id:'forge1', name:'初次购置', desc:'在武器商店购买 1 把武器', reward:'武器收藏纪念', test(){ return META.forged.length>=1; }},
+  {id:'td20',name:'双门守将',desc:'守住第 20 波双门攻城',reward:'称号「双门守将」',test(){ return META.tdBest>=20; }},
   {id:'td10', name:'塔防老手', desc:'无尽塔防最高守住 10 波', reward:'塔防每局开局 +60 金币 + 称号「守夜人」', test(){ return META.tdBest>=10; }},
   {id:'rich', name:'金库满仓', desc:'金库攒到 500 金币', reward:'称号「金库满仓」', test(){ return META.bank>=500; }},
   {id:'dex15', name:'武器收藏家', desc:'图鉴收集 15 把武器', reward:'永久天赋：暴击 +5%（每局生效）', test(){ return META.seen.length>=15; }}
 ];
-const TITLES={k100:'百人斩', rich:'金库满仓', win:'地牢征服者', td10:'守夜人'};
+const TITLES={td20:'双门守将',k100:'百人斩', rich:'金库满仓', win:'地牢征服者', td10:'守夜人'};
 function checkAch(){
   ACH.forEach(a=>{ if(!META.ach.includes(a.id)&&a.test()){ META.ach.push(a.id);
-    if(a.id==='forge1'){ META.bank+=100; renderMetaShop(); }
     if(a.id==='k600'){ META.skinUnlock=true; }
     showToast('🏆 成就达成：'+a.name+' · 奖励：'+a.reward); try{sfx.level();}catch(e){} savePersist(); } });
 }
@@ -6404,7 +6344,7 @@ function renderMetaPanel(){
   $('dexCount').textContent='（已收集 '+META.seen.length+' / '+all.length+'）';
   $('dexGrid').innerHTML=all.map(w=>{
     const seen=META.seen.includes(w.name);
-    return '<div class="dex-card'+(seen?'':' unseen')+'"><div class="dn '+(seen?RARCLS[w.rar]:'')+'">'+(seen?w.name:'？？？')+'</div><div class="dd">'+(seen?('伤害 '+w.dmg+' · '+(w.trait||'')): '还没捡到过，打怪、开宝箱、合成都有机会')+'</div></div>';
+    return '<div class="dex-card'+(seen?'':' unseen')+'"><div class="dn '+(seen?RARCLS[w.rar]:'')+'">'+(seen?w.name:'？？？')+'</div><div class="dd">'+(seen?('伤害 '+w.dmg+' · '+(w.trait||'')): '尚未购入过，打怪、开宝箱、合成都有机会')+'</div></div>';
   }).join('');
   $('achList').innerHTML=ACH.map(a=>{
     const un=META.ach.includes(a.id);
@@ -6426,7 +6366,7 @@ function spawnMiniBoss(x,y,room){
   const def=MBOSS[G.floor]||MBOSS[3];
   const e=spawnEnemy(def.kind,x,y,room,true);
   e.miniBoss=true; e.bossType=def.type; e.hp*=7.4; e.maxhp=e.hp; e.dmg=2.4;
-  e.name=def.name; e.bossDrop=def.drop; e.skillCd=2.4; e.skillIdx=0;
+  e.name=def.name; e.skillCd=2.4; e.skillIdx=0;
   G.boss=e;
   document.getElementById('bossName').innerHTML='<img class="ico" src="data:image/png;base64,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" alt=""> '+e.name;
   return e;

@@ -168,3 +168,50 @@ body.touch:has(#tdHud.on) #prompt {
   body.touch #tdBar {bottom:calc(118px + var(--sab))}
   body.touch:has(#tdHud.on) #prompt {bottom:calc(166px + var(--sab))}
 }
+
+#workshopScr .weapon-shop {
+  width: min(900px, 100%);
+  max-height: min(88dvh, 780px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 12px;
+}
+.weapon-shop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.weapon-shop-head > div { flex: 1 1 270px; }
+.weapon-shop-head .sub { margin: 3px 0 0; }
+#weaponShopBalance { color: var(--gold); white-space: nowrap; }
+#weaponShopFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+#weaponShopFilters button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+#weaponShopGrid {
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 8px;
+  align-content: start;
+  padding: 0 4px 4px 0;
+}
+.weapon-shop-card {
+  background: #221a24;
+  border: 1px solid #675039;
+  border-radius: 5px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.weapon-shop-card h3 { margin: 0; font-size: 16px; }
+.weapon-shop-card p { margin: 3px 0; color: #eee1cd; line-height: 1.4; }
+.weapon-shop-card small { color: #cdbda7; }
+.weapon-shop-card button { min-height: 38px; margin: 0; }
+.weapon-shop-card button:disabled { opacity: 1; color: #bfb2a4; background: #2b2329; }
+@media (max-height: 470px) {
+  #workshopScr .weapon-shop { max-height: 96dvh; gap: 7px; padding: 10px; }
+  .weapon-shop-head h2 { margin: 0; font-size: 19px; }
+}
