@@ -1,6 +1,6 @@
 # 暗黑大陆酒馆 V2.0 · 深渊降临
 
-纯前端 Canvas 动作地牢与无尽塔防。本次为可试玩的发布候选版 RC4。GitHub Pages 正式站待发布。
+纯前端 Canvas 动作地牢与无尽塔防。本次为可试玩的发布候选版 RC4。[在线游玩 Dark Tavern V2.0](https://zsf11221.github.io/dark-tavern-v2/)。
 
 ## 怎么玩
 
