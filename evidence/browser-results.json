@@ -1,0 +1,1132 @@
+{
+  "browser": "131.0.6778.85",
+  "node": "v24.22.3",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCPUs": 9,
+  "memoryMiB": 9967,
+  "kernel": "6.18.57",
+  "seed": 36410019,
+  "catalog": {
+    "classes": 6,
+    "weapons": 34,
+    "alternateForms": 8,
+    "baseBuildings": 18,
+    "floors": 10,
+    "roomsPerFloor": 6,
+    "lobbyInteractions": 16
+  },
+  "legacySave": {
+    "imported": true,
+    "exported": true,
+    "backupRestored": true,
+    "rejectedCorruptCheckpoint": true,
+    "resumed": {
+      "floor": 6,
+      "rooms": 6,
+      "hero": "mage",
+      "coins": 43,
+      "weap": "熔火铁卫剑"
+    }
+  },
+  "dungeon": {
+    "rooms": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "skills": [
+      {
+        "id": "knight",
+        "played": true
+      },
+      {
+        "id": "ranger",
+        "played": true
+      },
+      {
+        "id": "mage",
+        "played": true
+      },
+      {
+        "id": "assassin",
+        "played": true
+      },
+      {
+        "id": "cleric",
+        "played": true
+      },
+      {
+        "id": "beast",
+        "played": true
+      }
+    ]
+  },
+  "runeInteractions": {
+    "blade": true,
+    "ember": true,
+    "winter": true,
+    "storm": true,
+    "grave": true,
+    "ward": true
+  },
+  "evolutions": [
+    {
+      "type": "arrow",
+      "level": 3,
+      "evolved": true
+    },
+    {
+      "type": "cannon",
+      "level": 3,
+      "evolved": true
+    },
+    {
+      "type": "mage",
+      "level": 3,
+      "evolved": true
+    },
+    {
+      "type": "thunder",
+      "level": 3,
+      "evolved": true
+    },
+    {
+      "type": "altar",
+      "level": 3,
+      "evolved": true
+    },
+    {
+      "type": "barracks",
+      "level": 3,
+      "evolved": true
+    }
+  ],
+  "sale": {
+    "refund": 90,
+    "removed": true
+  },
+  "balance": {
+    "base": 3,
+    "shotCost": 2.25,
+    "wallCost": 0.6749999999999972,
+    "pellets": 3,
+    "warnings": 1,
+    "hp": 9,
+    "beforeStrike": 9,
+    "afterStrike": 6.85,
+    "afterDodge": 6.85,
+    "invulnerability": 0.46
+  },
+  "routes": [
+    {
+      "gate": "东门",
+      "waypoints": [
+        [
+          765,
+          391
+        ],
+        [
+          765,
+          493
+        ],
+        [
+          527,
+          493
+        ],
+        [
+          527,
+          153
+        ],
+        [
+          357,
+          153
+        ],
+        [
+          357,
+          221
+        ],
+        [
+          323,
+          221
+        ],
+        [
+          119,
+          221
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.88025216168329
+    },
+    {
+      "gate": "东门",
+      "waypoints": [
+        [
+          969,
+          595
+        ],
+        [
+          765,
+          595
+        ],
+        [
+          527,
+          595
+        ],
+        [
+          527,
+          187
+        ],
+        [
+          357,
+          187
+        ],
+        [
+          357,
+          221
+        ],
+        [
+          323,
+          221
+        ],
+        [
+          323,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.10899428884671
+    },
+    {
+      "gate": "东门",
+      "waypoints": [
+        [
+          969,
+          459
+        ],
+        [
+          765,
+          459
+        ],
+        [
+          527,
+          459
+        ],
+        [
+          527,
+          595
+        ],
+        [
+          357,
+          595
+        ],
+        [
+          357,
+          527
+        ],
+        [
+          323,
+          527
+        ],
+        [
+          323,
+          425
+        ],
+        [
+          119,
+          425
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.89020979510871
+    },
+    {
+      "gate": "东门",
+      "waypoints": [
+        [
+          765,
+          391
+        ],
+        [
+          765,
+          629
+        ],
+        [
+          527,
+          629
+        ],
+        [
+          527,
+          561
+        ],
+        [
+          391,
+          561
+        ],
+        [
+          391,
+          629
+        ],
+        [
+          323,
+          629
+        ],
+        [
+          119,
+          629
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 54.70730248932564
+    },
+    {
+      "gate": "东门",
+      "waypoints": [
+        [
+          765,
+          391
+        ],
+        [
+          765,
+          323
+        ],
+        [
+          527,
+          323
+        ],
+        [
+          527,
+          357
+        ],
+        [
+          323,
+          357
+        ],
+        [
+          323,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.474289786868546
+    },
+    {
+      "gate": "北门",
+      "waypoints": [
+        [
+          629,
+          85
+        ],
+        [
+          459,
+          85
+        ],
+        [
+          459,
+          391
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          289,
+          187
+        ],
+        [
+          119,
+          187
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 49.946814018740454
+    },
+    {
+      "gate": "北门",
+      "waypoints": [
+        [
+          799,
+          357
+        ],
+        [
+          629,
+          357
+        ],
+        [
+          629,
+          255
+        ],
+        [
+          459,
+          255
+        ],
+        [
+          459,
+          221
+        ],
+        [
+          289,
+          221
+        ],
+        [
+          289,
+          357
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.91927234601518
+    },
+    {
+      "gate": "北门",
+      "waypoints": [
+        [
+          629,
+          85
+        ],
+        [
+          629,
+          221
+        ],
+        [
+          527,
+          221
+        ],
+        [
+          527,
+          255
+        ],
+        [
+          459,
+          255
+        ],
+        [
+          459,
+          459
+        ],
+        [
+          289,
+          459
+        ],
+        [
+          289,
+          493
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.88934250193661
+    },
+    {
+      "gate": "北门",
+      "waypoints": [
+        [
+          629,
+          85
+        ],
+        [
+          459,
+          85
+        ],
+        [
+          459,
+          119
+        ],
+        [
+          459,
+          323
+        ],
+        [
+          289,
+          323
+        ],
+        [
+          119,
+          323
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 49.82006605961068
+    },
+    {
+      "gate": "北门",
+      "waypoints": [
+        [
+          629,
+          85
+        ],
+        [
+          459,
+          85
+        ],
+        [
+          459,
+          153
+        ],
+        [
+          459,
+          527
+        ],
+        [
+          289,
+          527
+        ],
+        [
+          289,
+          561
+        ],
+        [
+          119,
+          561
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.76793572653159
+    },
+    {
+      "gate": "南门",
+      "waypoints": [
+        [
+          799,
+          595
+        ],
+        [
+          663,
+          595
+        ],
+        [
+          663,
+          561
+        ],
+        [
+          629,
+          561
+        ],
+        [
+          629,
+          323
+        ],
+        [
+          459,
+          323
+        ],
+        [
+          459,
+          425
+        ],
+        [
+          289,
+          425
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 49.53645527887386
+    },
+    {
+      "gate": "南门",
+      "waypoints": [
+        [
+          629,
+          663
+        ],
+        [
+          629,
+          425
+        ],
+        [
+          459,
+          425
+        ],
+        [
+          289,
+          425
+        ],
+        [
+          289,
+          255
+        ],
+        [
+          119,
+          255
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 49.8106413946374
+    },
+    {
+      "gate": "南门",
+      "waypoints": [
+        [
+          629,
+          663
+        ],
+        [
+          459,
+          663
+        ],
+        [
+          289,
+          663
+        ],
+        [
+          289,
+          629
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.90203770537129
+    },
+    {
+      "gate": "南门",
+      "waypoints": [
+        [
+          799,
+          595
+        ],
+        [
+          663,
+          595
+        ],
+        [
+          663,
+          561
+        ],
+        [
+          629,
+          561
+        ],
+        [
+          459,
+          561
+        ],
+        [
+          459,
+          289
+        ],
+        [
+          289,
+          289
+        ],
+        [
+          289,
+          459
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.89661455014782
+    },
+    {
+      "gate": "南门",
+      "waypoints": [
+        [
+          629,
+          663
+        ],
+        [
+          629,
+          561
+        ],
+        [
+          459,
+          561
+        ],
+        [
+          459,
+          391
+        ],
+        [
+          289,
+          391
+        ],
+        [
+          289,
+          425
+        ],
+        [
+          119,
+          425
+        ],
+        [
+          119,
+          391
+        ]
+      ],
+      "delta": 50.666851623846604
+    }
+  ],
+  "waveVariation": [
+    {
+      "wave": 4,
+      "formation": "swarm",
+      "main": "东门",
+      "kinds": [
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.3382,
+        1.5882
+      ]
+    },
+    {
+      "wave": 5,
+      "formation": "siege",
+      "main": "北门",
+      "kinds": [
+        "orc",
+        "slime"
+      ],
+      "intervals": [
+        0.7650000000000001,
+        1.6150000000000002
+      ]
+    },
+    {
+      "wave": 6,
+      "formation": "pincer",
+      "main": "东门",
+      "kinds": [
+        "fly",
+        "slime",
+        "goblin",
+        "BOSS"
+      ],
+      "intervals": [
+        0.49410000000000004,
+        0.7141000000000001
+      ]
+    },
+    {
+      "wave": 7,
+      "formation": "rush",
+      "main": "南门",
+      "kinds": [
+        "wolf",
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.3696,
+        1.4196
+      ]
+    },
+    {
+      "wave": 8,
+      "formation": "feint",
+      "main": "东门",
+      "kinds": [
+        "spider",
+        "slime",
+        "mage"
+      ],
+      "intervals": [
+        0.4672,
+        1.8672
+      ]
+    },
+    {
+      "wave": 9,
+      "formation": "pincer",
+      "main": "南门",
+      "kinds": [
+        "fly",
+        "goblin",
+        "slime",
+        "BOSS"
+      ],
+      "intervals": [
+        0.42090000000000005,
+        0.6409
+      ]
+    },
+    {
+      "wave": 10,
+      "formation": "siege",
+      "main": "东门",
+      "kinds": [
+        "orc",
+        "skeleton",
+        "slime"
+      ],
+      "intervals": [
+        0.5850000000000001,
+        1.435
+      ]
+    },
+    {
+      "wave": 11,
+      "formation": "swarm",
+      "main": "南门",
+      "kinds": [
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.23180000000000003,
+        1.4818
+      ]
+    },
+    {
+      "wave": 12,
+      "formation": "rush",
+      "main": "北门",
+      "kinds": [
+        "wolf",
+        "slime",
+        "bat",
+        "BOSS"
+      ],
+      "intervals": [
+        0.2736,
+        1.3236
+      ]
+    },
+    {
+      "wave": 13,
+      "formation": "escort",
+      "main": "东门",
+      "kinds": [
+        "slimeBig",
+        "priest",
+        "slime",
+        "ghost"
+      ],
+      "intervals": [
+        0.33390000000000003,
+        1.1339000000000001
+      ]
+    },
+    {
+      "wave": 14,
+      "formation": "feint",
+      "main": "北门",
+      "kinds": [
+        "spider",
+        "mage",
+        "slime"
+      ],
+      "intervals": [
+        0.3136,
+        1.7136
+      ]
+    },
+    {
+      "wave": 15,
+      "formation": "siege",
+      "main": "南门",
+      "kinds": [
+        "orc",
+        "slime",
+        "skeleton",
+        "BOSS"
+      ],
+      "intervals": [
+        0.4050000000000001,
+        1.2550000000000001
+      ]
+    },
+    {
+      "wave": 16,
+      "formation": "pincer",
+      "main": "东门",
+      "kinds": [
+        "fly",
+        "slime",
+        "goblin"
+      ],
+      "intervals": [
+        0.2501,
+        0.47009999999999996
+      ]
+    },
+    {
+      "wave": 17,
+      "formation": "feint",
+      "main": "北门",
+      "kinds": [
+        "spider",
+        "mage",
+        "slime"
+      ],
+      "intervals": [
+        0.2368,
+        1.6368
+      ]
+    },
+    {
+      "wave": 18,
+      "formation": "escort",
+      "main": "南门",
+      "kinds": [
+        "slimeBig",
+        "slime",
+        "ghost",
+        "priest",
+        "BOSS"
+      ],
+      "intervals": [
+        0.20790000000000006,
+        1.0079
+      ]
+    },
+    {
+      "wave": 19,
+      "formation": "swarm",
+      "main": "北门",
+      "kinds": [
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1216,
+        1.3716
+      ]
+    },
+    {
+      "wave": 20,
+      "formation": "rush",
+      "main": "南门",
+      "kinds": [
+        "wolf",
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1536,
+        1.2036
+      ]
+    },
+    {
+      "wave": 21,
+      "formation": "pincer",
+      "main": "北门",
+      "kinds": [
+        "fly",
+        "slime",
+        "goblin",
+        "BOSS"
+      ],
+      "intervals": [
+        0.1952,
+        0.4152
+      ]
+    },
+    {
+      "wave": 22,
+      "formation": "feint",
+      "main": "南门",
+      "kinds": [
+        "spider",
+        "mage",
+        "slime"
+      ],
+      "intervals": [
+        0.2048,
+        1.6048
+      ]
+    },
+    {
+      "wave": 23,
+      "formation": "swarm",
+      "main": "北门",
+      "kinds": [
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1216,
+        1.3716
+      ]
+    },
+    {
+      "wave": 24,
+      "formation": "escort",
+      "main": "南门",
+      "kinds": [
+        "slimeBig",
+        "priest",
+        "ghost",
+        "slime",
+        "BOSS"
+      ],
+      "intervals": [
+        0.2016,
+        1.0016
+      ]
+    },
+    {
+      "wave": 25,
+      "formation": "rush",
+      "main": "东门",
+      "kinds": [
+        "wolf",
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1536,
+        1.2036
+      ]
+    },
+    {
+      "wave": 26,
+      "formation": "siege",
+      "main": "北门",
+      "kinds": [
+        "orc",
+        "skeleton",
+        "slime"
+      ],
+      "intervals": [
+        0.28800000000000003,
+        1.138
+      ]
+    },
+    {
+      "wave": 27,
+      "formation": "feint",
+      "main": "东门",
+      "kinds": [
+        "spider",
+        "slime",
+        "mage",
+        "BOSS"
+      ],
+      "intervals": [
+        0.2048,
+        1.6048
+      ]
+    },
+    {
+      "wave": 28,
+      "formation": "rush",
+      "main": "南门",
+      "kinds": [
+        "wolf",
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1536,
+        1.2036
+      ]
+    },
+    {
+      "wave": 29,
+      "formation": "swarm",
+      "main": "北门",
+      "kinds": [
+        "slime",
+        "bat"
+      ],
+      "intervals": [
+        0.1216,
+        1.3716
+      ]
+    },
+    {
+      "wave": 30,
+      "formation": "escort",
+      "main": "东门",
+      "kinds": [
+        "slimeBig",
+        "priest",
+        "slime",
+        "ghost",
+        "BOSS"
+      ],
+      "intervals": [
+        0.2016,
+        1.0016
+      ]
+    }
+  ],
+  "attackModes": {
+    "auto": {
+      "count": 1,
+      "face": 0,
+      "idle": 0,
+      "stored": "auto"
+    },
+    "manual": {
+      "idle": 0,
+      "fired": 2,
+      "stored": "manual"
+    }
+  },
+  "wheel": {
+    "spent": 60,
+    "spins": 1,
+    "animationCompleted": true
+  },
+  "pageErrors": [],
+  "singleFileOffline": true,
+  "mobileTouchSmoke": true,
+  "httpSmoke": true
+}

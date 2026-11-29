@@ -1,0 +1,128 @@
+globalThis.AbyssWatch = (() => {
+  const entrances = [
+    { x: 28, y: 11, unlock: 1, name: '东门', color: '#a479ed' },
+    { x: 23, y: 2, unlock: 4, name: '北门', color: '#76d5e5' },
+    { x: 23, y: 19, unlock: 7, name: '南门', color: '#ed846b' }
+  ];
+  const available = wave => entrances.filter(gate => wave >= gate.unlock);
+  function position(gate, tile) {
+    return { x: (gate.x + 0.5) * tile, y: (gate.y + 0.5) * tile, r: gate.unlock === 1 ? 86 : 47 };
+  }
+  const assaults = [
+    { id:'rush', name:'狼群疾袭', hint:'快怪成群，一口气冲穿火线', kinds:['wolf','bat'], speed:1.17, hp:.95, burst:5, pace:.48, gap:1.05, spread:4 },
+    { id:'siege', name:'铁幕破阵', hint:'重甲扛伤，远程单位跟进', kinds:['orc','skeleton'], speed:.89, hp:1.18, burst:3, pace:.90, gap:.85, spread:4 },
+    { id:'pincer', name:'双翼夹击', hint:'小队分走两翼，绕开中央防线', kinds:['fly','goblin'], speed:1.04, hp:1, burst:2, pace:.61, gap:.22, spread:6 },
+    { id:'feint', name:'声东击西', hint:'先从主门佯攻，再换门连续突袭', kinds:['spider','mage'], speed:1, hp:1, burst:4, pace:.64, gap:1.4, spread:6 },
+    { id:'swarm', name:'蜂拥怪潮', hint:'轻装怪成片压进，留出清场窗口', kinds:['slime','bat'], speed:1.08, hp:.86, burst:8, pace:.38, gap:1.25, spread:5, count:1.2 },
+    { id:'escort', name:'祭司护送', hint:'护卫抢在前面，祭司与幽魂随后', kinds:['slimeBig','priest','ghost'], speed:.96, hp:1.02, burst:5, pace:.63, gap:.8, spread:5 }
+  ];
+  const intro={id:'intro',name:'东门试探',hint:'小队从东侧进场',kinds:[],speed:1,hp:1,burst:1,pace:1,gap:0,spread:0};
+  const between=(rng,min,max)=>min+Math.floor(rng()*(max-min+1));
+  function planWave(wave, previous, pickEnemy, rng = Math.random){
+    const gates=available(wave);
+    const remaining=previous?.remainingAssaults?.length?previous.remainingAssaults:
+      assaults.filter(pattern=>wave>=6||pattern.id!=='escort');
+    const pool=remaining.filter(pattern=>pattern.id!==previous?.profile.id);
+    const profile=wave<4?intro:pool[between(rng,0,pool.length-1)];
+    const remainingAssaults=wave<4?[]:remaining.filter(pattern=>pattern!==profile);
+    const possible=gates.filter(gate=>gate!==previous?.gates[0]);
+    const main=possible.length?possible[between(rng,0,possible.length-1)]:gates[0];
+    const order=[main,...gates.filter(gate=>gate!==main)];
+    if(order.length===3&&rng()<.5) [order[1],order[2]]=[order[2],order[1]];
+    const boss=wave%3===0;
+    const base=6+wave*2;
+    const count=Math.round((boss?base*1.5:wave%3===2?base*.62:base)*(profile.count||1));
+    const bossIndex=between(rng,Math.floor(count*.35),Math.floor(count*.73));
+    const entries=[];
+    const pace=Math.max(.32,1.05-wave*.04);
+    for(let i=0;i<count+Number(boss);i++){
+      const pack=Math.floor(i/profile.burst);
+      const slot=i%profile.burst;
+      const themed=profile.kinds.length&&(slot===0||rng()<.36);
+      const kind=boss&&i===bossIndex?'BOSS':themed?profile.kinds[slot%profile.kinds.length]:pickEnemy();
+      let gate=order[pack%order.length];
+      if(profile.id==='feint') gate=order[Math.min(pack,order.length-1)];
+      if(profile.id==='pincer') gate=order[i%order.length];
+      if(kind==='BOSS') gate=main;
+      const gap=pace*profile.pace+((i&&slot===0)?profile.gap:0);
+      entries.push({kind,gate,gap});
+    }
+    return {wave,profile,gates:order,entries,remainingAssaults};
+  }
+
+  function planRoute(map, tile, start, core, wave, profile, rng = Math.random){
+    const { W, H, tiles }=map;
+    const center=id=>[(id%W+.5)*tile,(Math.floor(id/W)+.5)*tile];
+    const sx=Math.floor(start.x/tile), sy=Math.floor(start.y/tile);
+    const gx=Math.floor(core.x/tile), gy=Math.floor(core.y/tile);
+    const first=sy*W+sx, goal=gy*W+gx;
+    const clearance=Math.max(0,Math.ceil(((start.r||0)-tile/2+.5)/tile));
+    function walkable(x,y){
+      if(x<1+clearance||x>=W-1-clearance||y<1+clearance||y>=H-1-clearance) return false;
+      for(let dy=-clearance;dy<=clearance;dy++) for(let dx=-clearance;dx<=clearance;dx++){
+        if(tiles[(y+dy)*W+x+dx]) return false;
+      }
+      return true;
+    }
+    if(!walkable(sx,sy)||!walkable(gx,gy)) return [];
+
+    const path=[];
+    let origin=first;
+    function addSegment(target){
+      if(origin===target) return true;
+      const prev=new Int16Array(W*H).fill(-1);
+      const open=new Uint16Array(W*H);
+      let read=0, write=1;
+      open[0]=origin; prev[origin]=origin;
+      const leftFirst=rng()<.65;
+      const upFirst=rng()<.5;
+      const steps=leftFirst?[-1,1,upFirst?-W:W,upFirst?W:-W]:[upFirst?-W:W,upFirst?W:-W,-1,1];
+      while(read<write&&prev[target]===-1){
+        const current=open[read++];
+        for(const step of steps){
+          const next=current+step;
+          if(next<0||next>=prev.length||prev[next]!==-1||!walkable(next%W,Math.floor(next/W))) continue;
+          if(target!==goal&&next===goal) continue;
+          prev[next]=current;
+          open[write++]=next;
+        }
+      }
+      if(prev[target]===-1) return false;
+      const reverse=[];
+      for(let cell=target;cell!==origin;cell=prev[cell]) reverse.push(cell);
+      let last=origin;
+      for(let i=reverse.length-1;i>=0;i--){
+        const cell=reverse[i];
+        if(i===0||reverse[i-1]-cell!==cell-last) path.push(center(cell));
+        last=cell;
+      }
+      origin=target;
+      return true;
+    }
+
+    const distance=Math.abs(sx-gx);
+    const bendCount=wave>=11?3:wave>=7?2:1;
+    const spread=(profile?.spread||4)+Math.min(5,Math.floor(wave/5));
+    const direction=Math.sign(gx-sx)||-1;
+    for(let bend=1;bend<=bendCount&&distance>=7;bend++){
+      const x=sx+direction*Math.round(distance*bend/(bendCount+1));
+      const bias=between(rng,-spread,spread);
+      const aimed=Math.max(2,Math.min(H-3,Math.round(sy+(gy-sy)*bend/(bendCount+1))+bias));
+      for(let offset=0;offset<H-2;offset++){
+        const dy=offset===0?0:Math.ceil(offset/2)*(offset%2?1:-1);
+        const y=aimed+dy;
+        if(walkable(x,y)&&addSegment(y*W+x)) break;
+      }
+    }
+    return addSegment(goal)?path:[];
+  }
+  const evolutions = {
+    arrow: { name: '连弦弩箭塔', detail: '射击间隔缩短 32%，弩矢多贯穿 1 个目标。', color: '#f1c676', rate: 0.68, pierce: 1 },
+    cannon: { name: '烈焰塔', detail: '扩大爆炸范围，给范围内敌人施加燃烧。', color: '#ff7956', burn: 2.6, splash: 86 },
+    mage: { name: '寒冰塔', detail: '延长减速，短暂冻结普通敌人。', color: '#89dfeb', slow: 2.4, freeze: 0.7 },
+    thunder: { name: '雷霆塔', detail: '闪电额外连锁至 4 个目标。', color: '#fcdb8d', chain: 4 },
+    altar: { name: '圣光祭坛', detail: '加强水晶治疗，在光环内恢复角色护甲。', color: '#e8d9a0' },
+    barracks: { name: '亡灵祭坛', detail: '更频繁地召唤亡灵近卫，近卫生命和攻击更高。', color: '#ada1ef' }
+  };
+  return Object.freeze({ entrances, available, position, planWave, planRoute, evolutions });
+})();

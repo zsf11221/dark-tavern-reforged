@@ -1,0 +1,13 @@
+{
+  "name": "dark-tavern-v2",
+  "version": "2.0.0-rc.4",
+  "private": true,
+  "scripts": {
+    "baseline": "sh tools/fetch-baseline.sh",
+    "test": "node tests/boss.cjs && node tests/browser.cjs && node tests/endurance.cjs",
+    "offline": "python3 tools/offline.py"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

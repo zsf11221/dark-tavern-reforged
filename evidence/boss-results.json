@@ -1,0 +1,109 @@
+{
+  "browser": "131.0.6778.85",
+  "desktop": {
+    "encounter": {
+      "floor": 4,
+      "boss": "黑骑士 · 莫德雷德"
+    },
+    "sequence": {
+      "kind": "summon",
+      "expected": "summon"
+    },
+    "inferno": {
+      "safeHp": 12,
+      "hitHp": 8.8,
+      "second": true,
+      "changedAxis": true,
+      "fireCells": 90,
+      "safeCells": 27,
+      "redHasOpenTile": true
+    },
+    "frost": {
+      "dodge": {
+        "hp": 12,
+        "freeze": 0
+      },
+      "freeze": 0.7,
+      "blocked": true,
+      "stationary": true,
+      "noShots": true
+    },
+    "summon": {
+      "first": 3,
+      "total": 5,
+      "legal": true,
+      "cleared": true,
+      "castCleared": true
+    }
+  },
+  "mobile": [
+    {
+      "viewport": {
+        "width": 667,
+        "height": 375
+      },
+      "label": "冰狱禁锢 · 离开冰圈，或翻滚躲避",
+      "icon": {
+        "pixels": 14,
+        "embedded": true
+      },
+      "hud": {
+        "x": 233.65625,
+        "y": 118,
+        "width": 199.671875,
+        "height": 30
+      },
+      "roll": {
+        "x": 415,
+        "y": 303,
+        "width": 56,
+        "height": 56
+      },
+      "toast": {
+        "x": 220.1171875,
+        "y": 268.21875,
+        "width": 226.765625,
+        "height": 33.78125
+      },
+      "move": true,
+      "touchRoll": true,
+      "attackMode": true,
+      "singlePause": true,
+      "fullscreenViaSettings": true
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "label": "冰狱禁锢 · 离开冰圈，或翻滚躲避",
+      "icon": {
+        "pixels": 14,
+        "embedded": true
+      },
+      "hud": {
+        "x": 322.15625,
+        "y": 118,
+        "width": 199.671875,
+        "height": 30
+      },
+      "roll": {
+        "x": 592,
+        "y": 318,
+        "width": 56,
+        "height": 56
+      },
+      "toast": {
+        "x": 298.6328125,
+        "y": 300.109375,
+        "width": 246.734375,
+        "height": 16.890625
+      },
+      "move": true,
+      "touchRoll": true,
+      "attackMode": true,
+      "singlePause": true,
+      "fullscreenViaSettings": true
+    }
+  ]
+}

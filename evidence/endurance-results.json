@@ -1,0 +1,1032 @@
+{
+  "browser": "131.0.6778.85",
+  "node": "v24.22.3",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCPUs": 9,
+  "memoryMiB": 9967,
+  "kernel": "6.18.57",
+  "seed": 74112593,
+  "assistedWaveRegression": {
+    "method": "Manual fixed ticks on the browser game loop; deterministic seed; 66 attempted preplaced level-3 towers; 160000 health core; no direct enemy kills; first Boss talent card selected.",
+    "wallSeconds": 4.904,
+    "waves": [
+      {
+        "wave": 1,
+        "formation": "东门试探",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 8,
+        "seconds": 7.8,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 1,
+        "remainingCore": 160000,
+        "gates": [
+          "东门"
+        ],
+        "kinds": [
+          "goblin",
+          "slime"
+        ]
+      },
+      {
+        "wave": 2,
+        "formation": "东门试探",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 6,
+        "seconds": 5.63,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 1,
+        "remainingCore": 160000,
+        "gates": [
+          "东门"
+        ],
+        "kinds": [
+          "bat",
+          "slime",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 3,
+        "formation": "东门试探",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 27,
+        "seconds": 19.37,
+        "boss": "史莱姆王 · 咕噜",
+        "talentPicks": 1,
+        "peakEnemies": 6,
+        "remainingCore": 160000,
+        "gates": [
+          "东门"
+        ],
+        "kinds": [
+          "bat",
+          "goblin",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider"
+        ]
+      },
+      {
+        "wave": 4,
+        "formation": "铁幕破阵",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 14,
+        "seconds": 14.8,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 1,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门"
+        ],
+        "kinds": [
+          "fly",
+          "mage",
+          "orc",
+          "skeleton",
+          "slime"
+        ]
+      },
+      {
+        "wave": 5,
+        "formation": "双翼夹击",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 10,
+        "seconds": 6.43,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 1,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门"
+        ],
+        "kinds": [
+          "fly",
+          "ghost",
+          "goblin",
+          "orc",
+          "skeleton",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 6,
+        "formation": "狼群疾袭",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 28,
+        "seconds": 18.65,
+        "boss": "十字军圣骑士 · 罗兰德",
+        "talentPicks": 1,
+        "peakEnemies": 2,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "mage",
+          "paladin",
+          "skeleton",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 7,
+        "formation": "蜂拥怪潮",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 28,
+        "seconds": 9.93,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 3,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "orc",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 8,
+        "formation": "声东击西",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 14,
+        "seconds": 11.05,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 2,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "goblin",
+          "mage",
+          "slime",
+          "spider"
+        ]
+      },
+      {
+        "wave": 9,
+        "formation": "祭司护送",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 39,
+        "seconds": 24.38,
+        "boss": "巨魔酋长 · 碎骨者",
+        "talentPicks": 1,
+        "peakEnemies": 3,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 10,
+        "formation": "声东击西",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 28,
+        "seconds": 19.35,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 2,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "mage",
+          "priest",
+          "skeleton",
+          "slime",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 11,
+        "formation": "双翼夹击",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 17,
+        "seconds": 9.03,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 2,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "fly",
+          "goblin",
+          "mage",
+          "spider"
+        ]
+      },
+      {
+        "wave": 12,
+        "formation": "狼群疾袭",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 46,
+        "seconds": 24.9,
+        "boss": "黑骑士 · 莫德雷德",
+        "talentPicks": 1,
+        "peakEnemies": 3,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "darkknight",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 13,
+        "formation": "蜂拥怪潮",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 40,
+        "seconds": 14.02,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 4,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider"
+        ]
+      },
+      {
+        "wave": 14,
+        "formation": "铁幕破阵",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 23,
+        "seconds": 15.25,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 4,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "mage",
+          "orc",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 15,
+        "formation": "双翼夹击",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 65,
+        "seconds": 24.8,
+        "boss": "骷髅将军 · 白骨令",
+        "talentPicks": 1,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "skeleton",
+          "slime",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 16,
+        "formation": "狼群疾袭",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 42,
+        "seconds": 15.32,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "ghost",
+          "goblin",
+          "mage",
+          "skeleton",
+          "slime",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 17,
+        "formation": "铁幕破阵",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 29,
+        "seconds": 15.85,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 4,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig"
+        ]
+      },
+      {
+        "wave": 18,
+        "formation": "祭司护送",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 74,
+        "seconds": 27.22,
+        "boss": "巫妖法师 · 卡萨尔",
+        "talentPicks": 1,
+        "peakEnemies": 7,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "lich",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 19,
+        "formation": "声东击西",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 52,
+        "seconds": 23.9,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 4,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "slime",
+          "slimeBig",
+          "spider"
+        ]
+      },
+      {
+        "wave": 20,
+        "formation": "蜂拥怪潮",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 36,
+        "seconds": 10.45,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 6,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "orc",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 21,
+        "formation": "声东击西",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 83,
+        "seconds": 44.18,
+        "boss": "巨型石像鬼 · 格鲁姆",
+        "talentPicks": 1,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "gargoyle",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 22,
+        "formation": "双翼夹击",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 52,
+        "seconds": 16.27,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "spider"
+        ]
+      },
+      {
+        "wave": 23,
+        "formation": "铁幕破阵",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 36,
+        "seconds": 20.78,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "orc",
+          "skeleton",
+          "slime",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 24,
+        "formation": "祭司护送",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 92,
+        "seconds": 34.12,
+        "boss": "巫妖王 · 奥古斯",
+        "talentPicks": 1,
+        "peakEnemies": 9,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "boss",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 25,
+        "formation": "蜂拥怪潮",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 71,
+        "seconds": 20.53,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 5,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 26,
+        "formation": "狼群疾袭",
+        "mainGate": "东门",
+        "completed": true,
+        "kills": 48,
+        "seconds": 14.47,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 7,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "orc",
+          "skeleton",
+          "slime",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 27,
+        "formation": "声东击西",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 111,
+        "seconds": 53.13,
+        "boss": "瘟疫医生 · 鸦喙",
+        "talentPicks": 1,
+        "peakEnemies": 6,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "plague",
+          "priest",
+          "skeleton",
+          "slime",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 28,
+        "formation": "蜂拥怪潮",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 82,
+        "seconds": 21.68,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 6,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 29,
+        "formation": "祭司护送",
+        "mainGate": "南门",
+        "completed": true,
+        "kills": 44,
+        "seconds": 18,
+        "boss": null,
+        "talentPicks": 0,
+        "peakEnemies": 8,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      },
+      {
+        "wave": 30,
+        "formation": "铁幕破阵",
+        "mainGate": "北门",
+        "completed": true,
+        "kills": 116,
+        "seconds": 61.83,
+        "boss": "史莱姆王 · 咕噜 · 第2轮",
+        "talentPicks": 1,
+        "peakEnemies": 10,
+        "remainingCore": 160000,
+        "gates": [
+          "东门",
+          "北门",
+          "南门"
+        ],
+        "kinds": [
+          "bat",
+          "fly",
+          "ghost",
+          "goblin",
+          "mage",
+          "orc",
+          "priest",
+          "skeleton",
+          "slime",
+          "slimeBig",
+          "spider",
+          "wolf"
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "waveAssertions": {
+    "completed": true,
+    "bossCount": 10,
+    "talentCount": 10
+  },
+  "performance": [
+    {
+      "name": "desktop-1080p",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "quality": "high",
+      "crowd": false,
+      "frames": 67,
+      "frame": {
+        "mean": 31.59,
+        "p95": 49.9
+      },
+      "fps": 31.7,
+      "simulation": {
+        "mean": 0.36,
+        "p95": 0.7
+      },
+      "drawSubmission": {
+        "mean": 5.94,
+        "p95": 8.9
+      },
+      "lowEnemies": 18,
+      "lowProjectiles": 32,
+      "maxVisibleEnemies": 18,
+      "maxVisibleProjectiles": 32
+    },
+    {
+      "name": "desktop-1080p",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "quality": "high",
+      "crowd": true,
+      "frames": 45,
+      "frame": {
+        "mean": 48.52,
+        "p95": 50.1
+      },
+      "fps": 20.6,
+      "simulation": {
+        "mean": 4.23,
+        "p95": 6
+      },
+      "drawSubmission": {
+        "mean": 8.09,
+        "p95": 10.7
+      },
+      "lowEnemies": 210,
+      "lowProjectiles": 510,
+      "maxVisibleEnemies": 210,
+      "maxVisibleProjectiles": 510
+    },
+    {
+      "name": "desktop-1080p",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "quality": "low",
+      "crowd": true,
+      "frames": 76,
+      "frame": {
+        "mean": 28.29,
+        "p95": 33.4
+      },
+      "fps": 35.3,
+      "simulation": {
+        "mean": 3.44,
+        "p95": 4.2
+      },
+      "drawSubmission": {
+        "mean": 2.72,
+        "p95": 3.9
+      },
+      "lowEnemies": 210,
+      "lowProjectiles": 510,
+      "maxVisibleEnemies": 210,
+      "maxVisibleProjectiles": 510
+    },
+    {
+      "name": "landscape-touch-emulation",
+      "viewport": [
+        844,
+        390
+      ],
+      "canvas": [
+        1688,
+        780
+      ],
+      "quality": "high",
+      "crowd": false,
+      "frames": 101,
+      "frame": {
+        "mean": 20.96,
+        "p95": 33.4
+      },
+      "fps": 47.7,
+      "simulation": {
+        "mean": 0.29,
+        "p95": 0.6
+      },
+      "drawSubmission": {
+        "mean": 3.48,
+        "p95": 5.3
+      },
+      "lowEnemies": 18,
+      "lowProjectiles": 32,
+      "maxVisibleEnemies": 18,
+      "maxVisibleProjectiles": 32
+    },
+    {
+      "name": "landscape-touch-emulation",
+      "viewport": [
+        844,
+        390
+      ],
+      "canvas": [
+        1688,
+        780
+      ],
+      "quality": "high",
+      "crowd": true,
+      "frames": 45,
+      "frame": {
+        "mean": 48.15,
+        "p95": 50.1
+      },
+      "fps": 20.8,
+      "simulation": {
+        "mean": 4.03,
+        "p95": 5.1
+      },
+      "drawSubmission": {
+        "mean": 7.61,
+        "p95": 10
+      },
+      "lowEnemies": 210,
+      "lowProjectiles": 510,
+      "maxVisibleEnemies": 210,
+      "maxVisibleProjectiles": 510
+    },
+    {
+      "name": "landscape-touch-emulation",
+      "viewport": [
+        844,
+        390
+      ],
+      "canvas": [
+        844,
+        390
+      ],
+      "quality": "low",
+      "crowd": true,
+      "frames": 124,
+      "frame": {
+        "mean": 17.07,
+        "p95": 16.8
+      },
+      "fps": 58.6,
+      "simulation": {
+        "mean": 2.97,
+        "p95": 4
+      },
+      "drawSubmission": {
+        "mean": 3,
+        "p95": 4.8
+      },
+      "lowEnemies": 210,
+      "lowProjectiles": 510,
+      "maxVisibleEnemies": 210,
+      "maxVisibleProjectiles": 510
+    }
+  ],
+  "performanceMethod": "One draw and 1/60 second simulation tick per browser animation callback. Normal loop suppressed to avoid double rendering."
+}

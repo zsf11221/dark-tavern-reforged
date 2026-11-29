@@ -1,0 +1,76 @@
+:root {
+  --ink: #f0e1c8;
+  --dim: #bcab99;
+  --panel: #191413;
+  --panel2: #231a18;
+  --line: #5d4835;
+  --gold: #d5a565;
+}
+.lobby-title { font-family: "Noto Serif CJK SC", Georgia, serif; letter-spacing: .11em; text-shadow: 0 2px 2px #170b0b, 0 0 14px #471b1e; }
+.lobby-title .accent { color: #efc887; }
+#v2Subtitle { color: #e7b88a; font: 700 11px Georgia, serif; letter-spacing: .22em; margin: 4px 0; }
+.lobby-sub { max-width: 45ch; }
+.sheet { background: linear-gradient(155deg, #211917fa, #110d0dfa); border-color: #947049; box-shadow: 0 18px 50px #080404d9, inset 0 0 0 2px #150d0c; }
+.sheet h2 { color: #efc887; font-family: "Noto Serif CJK SC", Georgia, serif; }
+.v2-save { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.v2-save h3 { margin: 3px 0 8px; color: #e7bd86; font-size: 15px; }
+.v2-save-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-save-actions button { margin: 0; }
+.v2-status { min-height: 1.4em; margin: 6px 0; color: #eac693; font-size: 12px; }
+#v2Quality { color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 6px 12px; }
+.slot-big.rolling { animation: reel .14s infinite linear; }
+@keyframes reel { 0% { transform: translateY(4px) scaleY(.94); opacity: .55; } 100% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slot-big.rolling { animation: none; } }
+@media (max-height: 530px) and (orientation: landscape) {
+  .lobby-sub { display: none; }
+  .lobby-title { font-size: clamp(17px, 4.4vw, 25px); }
+}
+
+.hero-roster { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:8px; margin-bottom:12px; }
+.hero-roster button { display:grid; justify-items:center; gap:5px; width:100%; margin:0; }
+.hero-roster canvas { width:40px; height:50px; image-rendering:pixelated; }
+.hero-roster span { color:var(--dim); font-size:11px; }
+.hero-roster button:disabled { opacity:.57; }
+
+.boss-cast-hud {
+  position:relative; display:inline-flex; align-items:center; gap:7px; overflow:hidden;
+  max-width:100%; min-height:30px; margin-top:6px; padding:2px 9px 4px;
+  background:#15121aee; color:#fff1d3; border:1px solid var(--cast-color,#d8a55f);
+  border-radius:5px; font-size:12px; line-height:1.25; text-align:left; pointer-events:none;
+}
+.boss-cast-hud[hidden] {display:none}
+.boss-cast-hud img {object-fit:contain; image-rendering:pixelated; flex:none}
+.boss-cast-hud i {position:absolute; bottom:0; left:0; height:2px; width:100%; background:var(--cast-color,#d8a55f); transform-origin:left center}
+#stage.player-frozen #btnRoll, #stage.player-frozen #btnSkill {border-color:#9de8ff; color:#b8e8ff}
+@media (pointer:coarse), (max-height:470px) {
+  body.touch #bossBar {width:min(300px,48vw)}
+  .boss-cast-hud {font-size:11px; margin-top:4px; gap:5px; padding-inline:6px}
+  .boss-cast-hud img {width:18px;height:18px}
+  body.touch #btnAuto {min-height:40px}
+}
+
+@media (max-height:470px) and (orientation:landscape) {
+  body.touch #toast {
+    width:max-content; max-width:46vw; white-space:normal;
+    font-size:13px; line-height:1.3; letter-spacing:.2px; overflow-wrap:anywhere;
+  }
+  body.touch #stage.dungeon-boss-fight #toast {
+    top:auto; bottom:calc(73px + var(--sab)); max-width:34vw;
+  }
+  body.touch #stage.dungeon-boss-fight #routeDots,
+  body.touch #stage.dungeon-boss-fight #objChip,
+  body.touch #stage.dungeon-boss-fight #wIcon,
+  body.touch #stage.dungeon-boss-fight #wBack,
+  body.touch #stage.dungeon-boss-fight #wStat {display:none!important}
+  body.touch #stage.dungeon-boss-fight #minimap {align-self:flex-start;width:92px;height:67px}
+  body.touch #stage.dungeon-boss-fight #weaponBox {min-width:0;max-width:126px;padding:4px 5px}
+  body.touch #stage.dungeon-boss-fight #prompt {
+    bottom:calc(112px + var(--sab)); max-width:39vw;
+    padding:4px 6px; font-size:11px; pointer-events:none;
+  }
+}
+
+/* On touch devices the combat toolbar keeps a single pause entry. */
+body.touch #btnFullTop {display:none}
+#touchFullscreenOption {display:none}
+body.touch #touchFullscreenOption:not([hidden]) {display:flex}
