@@ -3025,6 +3025,7 @@ function drawBossSprite(e){
   if((e.staggerT||0)>0){ ctx.font='15px sans-serif'; ctx.textAlign='center'; ctx.fillText('💫',e.x,e.y-e.r-22); }
 }
 function drawEnemy(e){
+  if(e.roster&&drawTDRosterEnemy(e)) return;
   if(SETTINGS.quality==='low'&&G.enemies.length>=80&&!e.boss&&!e.miniBoss){
     const sprites=e.hitT>0?SPR_W:SPR_S;
     const spr=sprites[e.kind]||SPR[e.kind]||SPR.slime;
@@ -3459,7 +3460,12 @@ function tdEffDmg(b){ const d=TD_DEFS[b.type]; return (d.dmg||0)*(1+0.3*(b.lv-1)
 /* 场地关键点：高地（塔射程 +25%）与大道口（塔伤害 +25%），摆之前先抢点 */
 const TD_SPOTS=[{tx:8,ty:8,k:'range'},{tx:16,ty:14,k:'range'},{tx:23,ty:8,k:'range'},{tx:13,ty:11,k:'dmg'},{tx:19,ty:11,k:'dmg'}];
 function tdSpotAt(tx,ty){ const sp=TD_SPOTS.find(x=>x.tx===tx&&x.ty===ty); return sp?sp.k:null; }
-function tdBossFor(wave){ const idx=Math.floor((wave-1)/3)%TD_BOSSES.length; const cycle=Math.floor((wave-1)/(TD_BOSSES.length*3)); return {def:TD_BOSSES[idx], cycle}; }
+function tdBossFor(wave){
+  const roster=AbyssWatch.rosterBoss(wave);
+  if(roster){ const {kind,cycle}=roster; return {def:{...AbyssWatch.enemies[kind],kind},cycle}; }
+  const index=wave<6?0:Math.floor((wave/3-6)/2);
+  return {def:TD_BOSSES[index%TD_BOSSES.length],cycle:Math.floor(index/TD_BOSSES.length)};
+}
 function tdPlanWave(n){
   const kinds=[['slime',5],['goblin',3]];
   if(n>=2) kinds.push(['bat',2],['wolf',2]);
@@ -3481,6 +3487,152 @@ function tdMakePreview(){
   G.preCounts=counts;
 }
 const TD_KINDNAME={slime:'史莱姆',goblin:'哥布林',bat:'蝙蝠',wolf:'狼',spider:'蜘蛛',skeleton:'骷髅',mage:'邪教徒',orc:'兽人',slimeBig:'巨魔',fly:'飞翼魔',ghost:'隐身幽魂',priest:'瘟疫祭司',boss:'骷髅王',BOSS:'Boss',paladin:'圣骑士',darkknight:'黑骑士',lich:'巫妖',gargoyle:'石像鬼',plague:'瘟疫医生'};
+const TD_ROSTER_IMAGES={};
+for(const [kind,def] of Object.entries(AbyssWatch.enemies)){
+  TD_KINDNAME[kind]=def.name;
+  const image=new Image();
+  image.src='assets/endless/'+def.file;
+  TD_ROSTER_IMAGES[kind]=image;
+}
+
+function tdRosterTarget(e,def){
+  if(def.mode==='siege'){
+    let nearest=null, limit=def.range**2;
+    for(const b of G.buildings){
+      if(b.dead||b.type==='slot') continue;
+      const distance=dist2(e,b);
+      if(distance<limit){ nearest=b; limit=distance; }
+    }
+    if(nearest) return nearest;
+  }
+  if(!P.dead&&dist2(e,P)<def.range**2) return P;
+  if(dist2(e,G.core)<def.range**2) return G.core;
+  return null;
+}
+
+function tdRosterCast(e,dt){
+  const def=e.roster;
+  if(e.boss&&e.hp<=e.maxhp*.45&&!e.abyssPhase){
+    e.abyssPhase=true;
+    addRing(e.x,e.y,def.color,100);
+    addText(e.x,e.y-e.r-25,'深渊觉醒',def.color,17);
+  }
+  if(e.intent){
+    e.intent.time-=dt;
+    if(e.intent.time>0) return true;
+    tdRosterImpact(e,def,e.intent);
+    e.intent=null;
+    if(e.hp<=0||G.phase!=='wave') return true;
+  }
+  e.rosterCd-=dt;
+  if(e.rosterCd>0) return false;
+  const target=tdRosterTarget(e,def);
+  if(!target) return false;
+  const windup=e.boss?.95:.65;
+  const centered=def.mode==='quake'||def.mode==='rally'||def.mode==='shield';
+  e.intent={x:centered?e.x:target.x,y:centered?e.y:target.y,time:windup,max:windup};
+  e.rosterCd=def.cd*(e.abyssPhase?.74:1);
+  addText(e.x,e.y-e.r-20,def.skill,def.color,e.boss?16:12);
+  return true;
+}
+
+function tdRosterImpact(e,def,aim){
+  const {mode,color,radius}=def;
+  const phase=e.abyssPhase?1.24:1;
+  const damage=(e.boss?Math.min(5,3+G.wave*.05):2)*phase;
+  e.lungeT=.23;
+  if(mode==='arrow'||mode==='storm'){
+    const direction=Math.atan2(aim.y-e.y,aim.x-e.x);
+    const spread=mode==='storm'?(e.abyssPhase?[-.36,-.18,0,.18,.36]:[-.22,0,.22]):[0];
+    for(const offset of spread){
+      const angle=direction+offset;
+      G.ebullets.push({x:e.x,y:e.y,vx:Math.cos(angle)*285,vy:Math.sin(angle)*285,
+        dmg:damage,r:mode==='storm'?6:4,color,life:1.5,coreDamage:damage*10});
+    }
+    burst(e.x,e.y,8,color);
+    return;
+  }
+  if(mode==='leap'){
+    const dx=aim.x-e.x, dy=aim.y-e.y;
+    const distance=Math.hypot(dx,dy);
+    const steps=Math.max(1,Math.ceil(distance/12));
+    for(let i=0;i<steps;i++) tdMoveEnemy(e,dx/steps,dy/steps);
+    e.route=null;
+    aim.x=e.x;
+    aim.y=e.y;
+  }
+  if(mode==='shield') e.shieldHp=Math.max(e.shieldHp||0,e.maxhp*.22);
+  if(mode==='rally'){
+    for(const ally of G.enemies){
+      if(!ally.dead&&!ally.boss&&dist2(ally,e)<155**2) ally.rallyUntil=G.time+3.5;
+    }
+    addRing(e.x,e.y,color,155);
+  }
+  if(mode==='tongue') G.parts.push({kind:'tongue',x:e.x,y:e.y,x2:aim.x,y2:aim.y,t:.24,max:.24,color});
+  if(mode==='poison'){
+    G.fogs.push({x:aim.x,y:aim.y,r:radius,t:3.8,tick:0});
+  }
+  addRing(aim.x,aim.y,color,radius);
+  burst(aim.x,aim.y,e.boss?19:9,color);
+  if(e.boss) cam.shake=Math.min(9,cam.shake+4);
+  if(!P.dead&&dist2(P,aim)<radius**2){
+    const health=P.hp, armor=P.armor;
+    hurtPlayer(damage);
+    if(mode==='tongue'&&(P.hp<health||P.armor<armor)) P.webT=Math.max(P.webT||0,1.2);
+  }
+  if(dist2(G.core,aim)<(radius+G.core.r)**2) tdHurtCore(damage*(e.boss?11:5));
+  if(mode==='siege'||mode==='quake'||mode==='rally'){
+    for(const b of G.buildings){
+      if(b.dead||b.type==='slot'||dist2(b,aim)>radius**2) continue;
+      b.hp-=damage*(mode==='siege'?13:9);
+      b.flashT=.25;
+      if(b.hp<=0) b.dead=true;
+    }
+  }
+}
+
+function drawTDRosterEnemy(e){
+  const image=TD_ROSTER_IMAGES[e.kind];
+  const def=e.roster, aim=e.intent;
+  if(aim){
+    const progress=1-Math.max(0,aim.time)/aim.max;
+    ctx.save();
+    ctx.strokeStyle=def.color;
+    ctx.fillStyle=def.color;
+    ctx.globalAlpha=.23+progress*.33;
+    ctx.lineWidth=2+progress*2;
+    ctx.beginPath();
+    if(def.radius){ ctx.arc(aim.x,aim.y,def.radius,0,Math.PI*2); }
+    else { ctx.moveTo(e.x,e.y); ctx.lineTo(aim.x,aim.y); }
+    ctx.stroke();
+    if(def.radius){ ctx.globalAlpha*=.25; ctx.fill(); }
+    ctx.restore();
+  }
+  if(!image?.naturalWidth) return false;
+  const size=e.boss?e.r*3.8:e.r*4;
+  const bob=Math.sin(e.walkPh||0)*2*(e.moveAmt||0);
+  const lunge=(e.lungeT||0)*22;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,e.x-size/2-lunge,e.y-size*.77+bob,size,size);
+  if(e.shieldHp>0||e.rallyUntil>G.time){
+    ctx.strokeStyle=e.shieldHp>0?'#98ebff':'#ff9b60';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.ellipse(e.x,e.y,e.r+5,e.r*.58,0,0,Math.PI*2);
+    ctx.stroke();
+  }
+  if(e.hp<e.maxhp||e.boss){
+    const width=e.boss?64:32;
+    ctx.fillStyle='#211723';
+    ctx.fillRect(e.x-width/2,e.y-size*.64,width,4);
+    ctx.fillStyle=e.boss?'#ff725b':def.color;
+    ctx.fillRect(e.x-width/2,e.y-size*.64,width*clamp(e.hp/e.maxhp,0,1),4);
+  }
+  ctx.restore();
+  return true;
+}
+
 function tdPreviewText(){
   if(!G||!G.preCounts) return '';
   return Object.keys(G.preCounts).map(k=>(TD_KINDNAME[k]||k)+' ×'+G.preCounts[k]).join(' · ');
@@ -3516,7 +3668,8 @@ function tdSpawnEnemy(kind,parent,entrance,boss=false){
   const gate=parent?.gate||entrance||pick(gates);
   const v=AbyssWatch.position(gate,TILE);
   const x=v.x+rnd(-12,12), y=v.y+rnd(-11,11);
-  const d=EDEF[kind], n=G.wave, scale=(1+(n-1)*0.30)*(1+(G.leakBuff||0))*DIFF().ehp;
+  const roster=AbyssWatch.enemies[kind];
+  const d=EDEF[roster?.base||kind], n=G.wave, scale=(1+(n-1)*0.30)*(1+(G.leakBuff||0))*DIFF().ehp;
   /* 精英波里精英扎堆，小怪潮里基本不出精英 */
   const elite=!boss&&kind!=='boss'&&(G.waveType===2?Math.random()<0.38:(G.waveType===1?Math.random()<0.02:Math.random()<0.05+n*0.01));
   const e={kind,x,y,r:d.r*(elite?1.3:1), hp:d.hp*scale*(elite?3:1), maxhp:d.hp*scale*(elite?3:1),
@@ -3525,6 +3678,8 @@ function tdSpawnEnemy(kind,parent,entrance,boss=false){
     wob:rnd(0,6.28), phase:rnd(0,6.28), dead:false, boss:false, gold:Math.round((3+d.score*2+n*0.4)*(elite?4:1)),
     pounceCd:rnd(1,2.4), pounceT:0, pounceDx:0, pounceDy:0, enraged:false,
     flank:(kind!=='boss'&&Math.random()<0.22)?(Math.random()<0.5?-1:1):0, healT:rnd(1.5,3), stealthT:rnd(2,4), stealthOn:false, countedLeak:false, lastHit:''};
+  e.roster=roster;
+  e.rosterCd=rnd(1.3,3.5);
   e.gate=gate;
   e.routeWave=Math.max(1,G.wave);
   e.routeProfile=G.wavePlan?.profile;
@@ -4297,6 +4452,10 @@ function tdStepBullets(dt){
     b.x+=b.vx*dt; b.y+=b.vy*dt;
     let kill=b.life<=0;
     if(tileAt(b.x,b.y)>=1) kill=true;
+    if(!kill&&b.coreDamage&&dist2(b,G.core)<(b.r+G.core.r)**2){
+      tdHurtCore(b.coreDamage);
+      kill=true;
+    }
     if(!kill&&!P.dead){
       const rr=P.r+b.r;
       if((P.x-b.x)**2+(P.y-b.y)**2<rr*rr){
@@ -4572,7 +4731,8 @@ function updateTD(dt){
     e.runeFreezeUntil=Math.max(0,(e.runeFreezeUntil||0)-dt);
     if(e.freezeT>0){ e.freezeT-=dt; return; }
     /* Boss 技能：召唤 / 弹幕 / 重砸 + 新增 跳砸水晶 / 冲锋撞建筑 / 放毒雾（轮换释放） */
-    if(e.boss&&e.bossDef){
+    if(e.roster&&tdRosterCast(e,dt)) return;
+    if(e.boss&&e.bossDef&&!e.roster){
       bossPressure(e,dt);
       const furious=e.hp<=e.maxhp*.45;
       if(furious&&!e.abyssPhase){
@@ -4664,7 +4824,7 @@ function updateTD(dt){
     }
     if(actTarget==='player'){ if(e.atkCd<=0){ e.atkCd=e.elite?.92:.85; hurtPlayer(e.dmg); burst(P.x,P.y,5,'#e5484d'); } return; }
     if(actTarget){ if(e.atkCd<=0){ e.atkCd=0.8; actTarget.hp-=e.dmg*7; burst(actTarget.x,actTarget.y,4,'#e5484d'); if(actTarget.hp<=0) actTarget.dead=true; } return; }
-    if(dCore<e.r+c.r+8){ if(e.atkCd<=0){ e.atkCd=e.elite?1.3:0.9; tdHurtCore(e.boss?22:e.dmg*6); tdCountLeak(e); } return; }
+    if(dCore<e.r+c.r+8){ if(e.atkCd<=0){ e.atkCd=e.elite?1.3:0.9; tdHurtCore(e.boss?(e.roster?Math.min(63,28+G.wave*.9):22):e.dmg*6); tdCountLeak(e); } return; }
     let auraSlow=0;
     if(G.skills.frost&&!P.dead){ const fr=90+18*(G.skills.frost-1); if(Math.hypot(P.x-e.x,P.y-e.y)<fr) auraSlow=0.35; }
     const slowMul=(e.slowT>0?0.45:1)*(1-(e.zoneSlow||0))*(1-auraSlow);
@@ -4677,13 +4837,14 @@ function updateTD(dt){
     }
     /* 敌群聚合/散开（塔防）：怪群沿大道成团涌来，被打散再聚拢 */
     if(!e.boss&&e.kind!=='bat'&&e.kind!=='fly'&&!e.route?.[e.pathIndex]){ const f=flockForce(e); mx+=f.x*0.4; my+=f.y*0.4; const fl=Math.hypot(mx,my); if(fl>1.4){ mx=mx/fl*1.4; my=my/fl*1.4; } }
-    tdMoveEnemy(e, mx*e.spd*slowMul*dt, my*e.spd*slowMul*dt);
+    const speed=e.spd*slowMul*(e.rallyUntil>G.time?1.28:1);
+    tdMoveEnemy(e,mx*speed*dt,my*speed*dt);
     if(e.blockedBy&&e.blockedBy!=='core'){
       const b=e.blockedBy;
       if(e.atkCd<=0){ e.atkCd=0.85; b.hp-=e.dmg*8*(e.boss?2.2:1); b.flashT=0.22; burst(b.x+rnd(-8,8),b.y+rnd(-8,8),4,'#c9a06a'); sfx.hit();
         if(b.hp<=0){ b.dead=true; burst(b.x,b.y,16,'#a8835a'); addText(b.x,b.y-18,TD_DEFS[b.type].name+' 被摧毁！','#ff8a8a',13); if(G.selected===b) G.selected=null; } }
     } else if(e.blockedBy==='core'){
-      if(e.atkCd<=0){ e.atkCd=e.elite?1.3:0.9; tdHurtCore(e.boss?22:e.dmg*6); tdCountLeak(e); }
+      if(e.atkCd<=0){ e.atkCd=e.elite?1.3:0.9; tdHurtCore(e.boss?(e.roster?Math.min(63,28+G.wave*.9):22):e.dmg*6); tdCountLeak(e); }
     }
     /* Path recovery uses net movement over four seconds so slow enemies can keep moving. */
     if(!(e.freezeT>0)&&!e.blockedBy&&!actTarget){
@@ -5206,6 +5367,11 @@ function drawTD(){
     if(!isVisible(p.x,p.y,p.kind==='arc'?170:85)) return;
     if(p.kind==='ghost'){ const gs=SPR_W[p.ekind]||SPR[p.ekind]; if(gs){ const k=Math.max(0,p.t/p.max), sc=(p.S||2.2)*(0.5+0.5*k); ctx.globalAlpha=k*0.85; ctx.save(); ctx.translate(p.x,p.y-(1-k)*8); ctx.rotate((1-k)*0.55*(p.flip||1)); ctx.scale(sc*(p.flip||1),sc); ctx.drawImage(gs,-gs.width/2,-gs.height/2); ctx.restore(); ctx.globalAlpha=1; } return; }
     if(p.kind==='bolt'){ ctx.strokeStyle='#ffe066'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(p.x,p.y-64); ctx.lineTo(p.x+6,p.y-30); ctx.lineTo(p.x-3,p.y-14); ctx.lineTo(p.x+4,p.y); ctx.stroke(); return; }
+    if(p.kind==='tongue'){
+      ctx.save(); ctx.globalAlpha=p.t/p.max; ctx.strokeStyle=p.color; ctx.lineWidth=5;
+      ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x2,p.y2); ctx.stroke(); ctx.restore();
+      return;
+    }
     if(p.kind==='arc'){ ctx.globalAlpha=Math.max(0,p.t/p.max); ctx.strokeStyle='#ffe066'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(p.x,p.y); const seg=4; for(let i=1;i<=seg;i++){ const fx=p.x+(p.x2-p.x)*i/seg, fy=p.y+(p.y2-p.y)*i/seg+(i<seg?rnd(-6,6):0); ctx.lineTo(fx,fy); } ctx.stroke(); ctx.globalAlpha=1; return; }
     if(p.kind==='fog'){ ctx.globalAlpha=Math.sin(Math.min(1,Math.max(0,1-p.t/p.max))*Math.PI)*0.13; if(SMOKE_C) ctx.drawImage(SMOKE_C,p.x-p.size,p.y-p.size*0.6,p.size*2,p.size*1.2); ctx.globalAlpha=1; return; }
     if(p.kind==='smoke'){ const rr=p.size*(1.7-p.t/p.max); ctx.globalAlpha=Math.max(0,p.t/p.max)*0.55; if(SMOKE_C) ctx.drawImage(SMOKE_C,p.x-rr,p.y-rr,rr*2,rr*2); ctx.globalAlpha=1; return; }

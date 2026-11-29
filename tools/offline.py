@@ -26,6 +26,10 @@ def javascript(match):
     if "'assets/boss/' + kind + '.png'" in code:
         icons = {name:image_url(f'assets/boss/{name}.png','png') for name in ['inferno','frost','summon']}
         code = code.replace("'assets/boss/' + kind + '.png'", '(' + repr(icons) + ')[kind]')
+    if "'assets/endless/'+def.file" in code:
+        assets = {path.name:image_url('assets/endless/'+path.name, 'webp' if path.suffix == '.webp' else 'png')
+                  for path in sorted((root / 'assets' / 'endless').iterdir())}
+        code = code.replace("'assets/endless/'+def.file", '(' + repr(assets) + ')[def.file]')
     if re.search('</script', code, re.IGNORECASE):
         raise ValueError(f'Cannot safely inline script {match[1]}')
     return '<script>\n' + code + '\n</script>'

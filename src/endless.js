@@ -16,6 +16,28 @@ globalThis.AbyssWatch = (() => {
     { id:'swarm', name:'蜂拥怪潮', hint:'轻装怪成片压进，留出清场窗口', kinds:['slime','bat'], speed:1.08, hp:.86, burst:8, pace:.38, gap:1.25, spread:5, count:1.2 },
     { id:'escort', name:'祭司护送', hint:'护卫抢在前面，祭司与幽魂随后', kinds:['slimeBig','priest','ghost'], speed:.96, hp:1.02, burst:5, pace:.63, gap:.8, spread:5 }
   ];
+  const enemies = {
+    cryptGuard: { name:'墓穴骷髅骑士', file:'crypt-skeleton-knight.png', wave:5, base:'orc', skill:'举盾斩', color:'#dce8bb', range:82, radius:55, cd:5.5, mode:'shield' },
+    boneArcher: { name:'骷髅弓手', file:'skeleton-archer-cinematic.webp', wave:5, base:'skeleton', skill:'寒骨箭', color:'#59cfff', range:295, radius:0, cd:3.3, mode:'arrow' },
+    cryptStalker: { name:'墓穴食尸鬼', file:'crypt-ghoul-stalker.png', wave:7, base:'wolf', skill:'掠影扑击', color:'#c197fb', range:125, radius:34, cd:4.8, mode:'leap' },
+    ironBrute: { name:'铁锤兽人', file:'orc-brute-iron-club.png', wave:8, base:'orc', skill:'破塔重锤', color:'#ffaf63', range:100, radius:52, cd:5.5, mode:'siege' },
+    giantToad: { name:'巨型蟾蜍', file:'giant-toad-warty.png', wave:10, base:'slimeBig', skill:'黏舌穿刺', color:'#d7dc61', range:155, radius:34, cd:5, mode:'tongue' },
+    plagueBearer: { name:'瘟疫携带者', file:'crypt-plague-bearer.png', wave:11, base:'orc', skill:'腐疫毒云', color:'#75dd86', range:168, radius:54, cd:7, mode:'poison' },
+    clayGolem: { name:'黏土魔像', file:'clay-golem.png', wave:0, base:'slimeBig', skill:'地裂震荡', color:'#e7ba80', range:142, radius:96, cd:6, mode:'quake', hp:1120 },
+    orcWarchief: { name:'兽人战酋', file:'orc-warchief.png', wave:0, base:'orc', skill:'战吼冲阵', color:'#ff885b', range:175, radius:75, cd:5.5, mode:'rally', hp:1450 },
+    brimstone: { name:'硫火石像鬼', file:'brimstone-gargoyle.png', wave:0, base:'gargoyle', skill:'硫火俯冲', color:'#ff7348', range:215, radius:76, cd:5.8, mode:'leap', hp:1880 },
+    cloudSerpent: { name:'云鳞翼蛇', file:'cloud-serpent-coiled.png', wave:0, base:'fly', skill:'裂空雷箭', color:'#79beff', range:320, radius:0, cd:4.8, mode:'storm', hp:2350 }
+  };
+  const bossKinds = ['clayGolem','orcWarchief','brimstone','cloudSerpent'];
+  function rosterBoss(wave){
+    const index=wave/3-2;
+    if(index<0||!Number.isInteger(index)) return null;
+    if(index<bossKinds.length) return {kind:bossKinds[index],cycle:0};
+    const lateIndex=index-bossKinds.length;
+    if(lateIndex%2===0) return null;
+    const rotation=Math.floor(lateIndex/2);
+    return {kind:bossKinds[rotation%bossKinds.length],cycle:1+Math.floor(rotation/bossKinds.length)};
+  }
   const intro={id:'intro',name:'东门试探',hint:'小队从东侧进场',kinds:[],speed:1,hp:1,burst:1,pace:1,gap:0,spread:0};
   const between=(rng,min,max)=>min+Math.floor(rng()*(max-min+1));
   function planWave(wave, previous, pickEnemy, rng = Math.random){
@@ -30,8 +52,9 @@ globalThis.AbyssWatch = (() => {
     const order=[main,...gates.filter(gate=>gate!==main)];
     if(order.length===3&&rng()<.5) [order[1],order[2]]=[order[2],order[1]];
     const boss=wave%3===0;
-    const base=6+wave*2;
-    const count=Math.round((boss?base*1.5:wave%3===2?base*.62:base)*(profile.count||1));
+    const base=6+wave*2+Math.min(28,Math.max(0,wave-4)*2);
+    const reinforcements=Object.keys(enemies).filter(kind=>enemies[kind].wave>0&&enemies[kind].wave<=wave);
+    const count=Math.round((boss?base*1.5:wave%3===2?base*(wave>=5?.86:.62):base)*(profile.count||1));
     const bossIndex=between(rng,Math.floor(count*.35),Math.floor(count*.73));
     const entries=[];
     const pace=Math.max(.32,1.05-wave*.04);
@@ -39,7 +62,8 @@ globalThis.AbyssWatch = (() => {
       const pack=Math.floor(i/profile.burst);
       const slot=i%profile.burst;
       const themed=profile.kinds.length&&(slot===0||rng()<.36);
-      const kind=boss&&i===bossIndex?'BOSS':themed?profile.kinds[slot%profile.kinds.length]:pickEnemy();
+      const special=reinforcements.length&&i%5===1;
+      const kind=boss&&i===bossIndex?'BOSS':special?reinforcements[Math.floor(i/5)%reinforcements.length]:themed?profile.kinds[slot%profile.kinds.length]:pickEnemy();
       let gate=order[pack%order.length];
       if(profile.id==='feint') gate=order[Math.min(pack,order.length-1)];
       if(profile.id==='pincer') gate=order[i%order.length];
@@ -124,5 +148,5 @@ globalThis.AbyssWatch = (() => {
     altar: { name: '圣光祭坛', detail: '加强水晶治疗，在光环内恢复角色护甲。', color: '#e8d9a0' },
     barracks: { name: '亡灵祭坛', detail: '更频繁地召唤亡灵近卫，近卫生命和攻击更高。', color: '#ada1ef' }
   };
-  return Object.freeze({ entrances, available, position, planWave, planRoute, evolutions });
+  return Object.freeze({ entrances, available, position, planWave, planRoute, evolutions, enemies, rosterBoss });
 })();
