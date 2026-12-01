@@ -1,6 +1,6 @@
-/* Dark Tavern portable saves. The original key remains readable by V1. */
+/* Reforged stores its own progress and accepts legacy JSON imports. */
 globalThis.TavernSave = (() => {
-  const key = 'xiang-su-di-lao-she-ji-save-v1';
+  const key = 'dark-tavern-reforged-save';
   const backup = key + ':v2-backup';
   const format = 'dark-tavern';
   const version = 2;

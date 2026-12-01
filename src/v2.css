@@ -215,3 +215,48 @@ body.touch:has(#tdHud.on) #prompt {
   #workshopScr .weapon-shop { max-height: 96dvh; gap: 7px; padding: 10px; }
   .weapon-shop-head h2 { margin: 0; font-size: 19px; }
 }
+
+#mapToggle {
+  align-self:flex-start;
+  border:1px solid #94734f;
+  border-radius:4px;
+  padding:0;
+  line-height:0;
+  background:#100d16;
+  color:#f7dda8;
+  cursor:pointer;
+  pointer-events:auto;
+}
+#mapToggle #minimap {width:108px;height:72px;border:0;margin:0}
+#fieldMapCanvas {width:min(100%,480px);height:auto;max-height:54dvh;object-fit:contain;display:block;margin:auto}
+.run-floor {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px 6px}
+.run-floor span {color:#f1d1a3}
+.run-gold {font-size:14px!important;color:#fff0ad;background:#241a16!important;border-color:#926b3a!important}
+#nearbyLoot {
+  position:absolute;z-index:21;left:16px;bottom:72px;width:min(220px,42vw);
+  background:#150e1bf2;border:1px solid #7c6247;border-radius:5px;
+  padding:8px;color:#f6dfb8;pointer-events:auto;font-size:12px;
+}
+#nearbyLoot[hidden] {display:none}
+#nearbyGold {color:#facf87;display:block}
+#nearbyRows {max-height:155px;overflow:auto;display:grid;gap:4px}
+.loot-row {
+  text-align:left;color:#fff0d5;border:1px solid #685643;background:#241b29;
+  min-height:30px;padding:4px 7px;border-radius:3px;cursor:pointer;
+}
+.loot-row:disabled {opacity:.7;cursor:default}
+#weaponCompareBase {margin:0;color:#f2d7ae}
+.weapon-shop-card.is-upgrade {border-color:#e2bd72;box-shadow:inset 2px 0 #e2bd72}
+.weapon-shop-card.is-tradeoff {border-color:#b08255}
+.weapon-shop-card .weapon-compare {color:#ebdabc}
+.weapon-shop-card .compare-label {font-weight:700;color:#ffe39b}
+#runBuild {white-space:normal;line-height:1.5;color:#ffe0ac}
+@media (pointer:coarse), (max-width:740px){
+  #nearbyLoot {bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(180px,38vw)}
+  #nearbyRows {max-height:104px}
+  .loot-row {min-height:33px}
+  #mapToggle #minimap {width:84px;height:56px}
+  .run-floor {max-width:132px;font-size:11px!important}
+}
+
+#btnTDSwitch[hidden] {display:none!important}

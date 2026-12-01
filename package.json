@@ -1,10 +1,10 @@
 {
-  "name": "dark-tavern-v2",
-  "version": "2.0.0-rc.4",
+  "name": "dark-tavern-reforged",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "baseline": "sh tools/fetch-baseline.sh",
-    "test": "node tests/wechat.cjs && node tests/boss.cjs && node tests/browser.cjs && node tests/endurance.cjs",
+    "test": "node tests/reforged.cjs && node tests/wechat.cjs && node tests/boss.cjs && node tests/browser.cjs && node tests/endurance.cjs",
     "offline": "python3 tools/offline.py"
   },
   "devDependencies": {
