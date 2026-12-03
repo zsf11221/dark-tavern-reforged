@@ -841,17 +841,54 @@ function newGame(heroIdx){
 }
 
 /* ================= 地图生成 ================= */
+const DUNGEON_ZONES=[
+  {name:'墓道',width:[11,14],height:[6,8]},
+  {name:'矿坑',width:[8,12],height:[7,10]},
+  {name:'祭坛',width:[9,13],height:[9,12]}
+];
+function dungeonZone(floor){return DUNGEON_ZONES[floor<=3?0:floor<=6?1:2]}
+function drawRegionFloors(){
+  const zone=dungeonZone(G.floor);
+  ctx.save();
+  for(const r of G.rooms){
+    const x=(r.cx+.5)*TILE,y=(r.cy+.5)*TILE;
+    const half=(r.w/2-1)*TILE;
+    if(x+half<cam.x||x-half>cam.x+VW||y+2*TILE<cam.y||y-2*TILE>cam.y+VH) continue;
+    if(zone.name==='矿坑'){
+      ctx.fillStyle='#695440';
+      for(let dx=-half;dx<half;dx+=18) ctx.fillRect(x+dx,y-9,4,19);
+      ctx.fillStyle='#908478';
+      for(const dy of [-6,6]) ctx.fillRect(x-half,y+dy,half*2,2);
+    }else if(zone.name==='墓道'){
+      ctx.fillStyle='#666370';
+      for(const dy of [-TILE,TILE]) for(let dx=-half;dx<half-12;dx+=22)
+        ctx.fillRect(x+dx,y+dy,14,3);
+    }else{
+      ctx.strokeStyle='#846780';ctx.lineWidth=2;
+      for(const radius of [TILE,TILE*1.45]){
+        ctx.beginPath();
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4,px=x+Math.cos(a)*radius,py=y+Math.sin(a)*radius;
+          if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+        }
+        ctx.closePath();ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
 function genFloor(){
   $('nearbyLoot').hidden=true;
   $('fieldMap').classList.remove('on');
   nearAction=null;
+  const zone=dungeonZone(G.floor);
   const W=54,H=40;
   const tiles=new Uint8Array(W*H).fill(1);
   const rooms=[]; let tries=0;
   const want=ROOMS_PER_FLOOR;
   while(rooms.length<want && tries<900){
     tries++;
-    const w=irnd(8,13), h=irnd(7,11), x=irnd(2,W-w-2), y=irnd(2,H-h-2);
+    const w=irnd(...zone.width), h=irnd(...zone.height), x=irnd(2,W-w-2), y=irnd(2,H-h-2);
     const r={x,y,w,h,cx:x+(w>>1),cy:y+(h>>1),id:rooms.length,cleared:false,visited:false};
     if(rooms.some(o=>x<o.x+o.w+2&&x+w+2>o.x&&y<o.y+o.h+2&&y+h+2>o.y)) continue;
     rooms.push(r);
@@ -862,6 +899,7 @@ function genFloor(){
   const centers=rooms.map(r=>({x:r.cx,y:r.cy}));
   const links=[]; for(let i=1;i<centers.length;i++) links.push([i-1,i]);
   if(centers.length>3) links.push([centers.length-1,1]);
+  if(zone.name==='矿坑' && rooms.length>=5) links.push([0,3]);
   const corr=new Set();
   links.forEach(([a,b])=>{
     let {x:x1,y:y1}=centers[a]; const {x:x2,y:y2}=centers[b];
@@ -889,6 +927,7 @@ function genFloor(){
     const r=pick(rooms); if(r.id===0) continue;
     const tx=irnd(r.x+1,r.x+r.w-2), ty=irnd(r.y+1,r.y+r.h-2);
     if(tiles[ty*W+tx]!==0) continue;
+    if(zone.name==='祭坛' && Math.abs(tx-r.cx)<=2 && Math.abs(ty-r.cy)<=2) continue;
     if(Math.abs(tx-r.cx)<=0&&Math.abs(ty-r.cy)<=0) continue;
     tiles[ty*W+tx]=2; tileHp[ty*W+tx]=3; placedD++;
   }
@@ -952,7 +991,7 @@ function genFloor(){
     if(r.special==='challenge') n+=(G.floor===1?1:3);
     for(let k=0;k<n;k++){
       const fx=(k+0.5)/Math.max(1,n);
-      const ex=(r.x+1.3+fx*Math.max(1,(r.w-2.6))+rnd(-0.35,0.35))*TILE, ey=(r.y+rnd(1.5,r.h-1.5))*TILE;
+      const ex=(r.x+1.3+fx*Math.max(1,(r.w-2.6))+rnd(-0.35,0.35))*TILE, ey=(zone.name==='墓道'?r.cy+rnd(-0.4,0.4):zone.name==='矿坑'?r.y+(k%2?r.h-1.5:1.5):r.y+rnd(1.5,r.h-1.5))*TILE;
       spawnEnemy(pickEnemyKind(), ex, ey, r.id);
     }
     if(r.special==='chest'){ G.chests.push({x:(r.cx-1)*TILE,y:(r.y+r.h-1.2)*TILE,room:r.id,opened:false,t:0},{x:(r.cx+1.5)*TILE,y:(r.y+r.h-1.2)*TILE,room:r.id,opened:false,t:2}); }
@@ -2584,6 +2623,7 @@ function draw(){
     if(tx>0&&G.map.tiles[ty*G.map.W+tx-1]===1) ctx.drawImage(SH_LEFT,px,py,16,TILE);
     if(ty>0&&tx>0&&G.map.tiles[(ty-1)*G.map.W+tx]!==1&&G.map.tiles[ty*G.map.W+tx-1]!==1&&G.map.tiles[(ty-1)*G.map.W+tx-1]===1){ ctx.globalAlpha=0.5; ctx.drawImage(SH_TOP,px,py,TILE,12); ctx.globalAlpha=1; }
   }
+  drawRegionFloors();
   // 元素地印：火焰焦痕 / 寒冰霜痕，打完几秒后淡去
   G.decals.forEach(d=>{
     ctx.globalAlpha=Math.min(0.55, d.t/d.max*0.8);
@@ -3205,7 +3245,13 @@ function drawMinimap(canvas=$('minimap')){
   g.clearRect(0,0,w,h);
   g.fillStyle='#140f1a';
   g.fillRect(0,0,w,h);
+  const visible=new Set(G.rooms.filter(r=>r.visited).map(r=>r.id));
   for(const [a,b] of G.map.links||[]){
+    if(G.rooms[a].visited) visible.add(b);
+    if(G.rooms[b].visited) visible.add(a);
+  }
+  for(const [a,b] of G.map.links||[]){
+    if(!large&&(!visible.has(a)||!visible.has(b))) continue;
     const from=G.rooms[a], to=G.rooms[b];
     if((from.special==='hidden'&&!from.visited)||(to.special==='hidden'&&!to.visited)) continue;
     g.strokeStyle=from.visited||to.visited?'#9f8465':'#504159';
@@ -3213,9 +3259,10 @@ function drawMinimap(canvas=$('minimap')){
     g.beginPath();g.moveTo(...point(from));g.lineTo(...point(to));g.stroke();
   }
   for(const room of G.rooms){
+    if(!large&&!visible.has(room.id)) continue;
     if(room.special==='hidden'&&!room.visited) continue;
     const [x,y]=point(room), exit=room.id===G.portal.room;
-    const elite=room.special==='challenge', supply=['shop','wish','respite'].includes(room.special);
+    const elite=large&&room.special==='challenge', supply=large&&['shop','wish','respite','chest'].includes(room.special);
     const symbol=room.id===current?'◎':exit?'◇':elite?'!':supply?'+':room.cleared?'·':'●';
     g.fillStyle=room.id===current?'#fbd78e':exit?'#85e2d2':elite?'#ffab88':supply?'#a5d9f1':room.cleared?'#7e8b92':'#e3c9a9';
     g.font='bold '+Math.round((large?11:12)*scale)+'px sans-serif';
@@ -3260,7 +3307,7 @@ function updateHUD(){
   $('enNum').textContent=Math.floor(P.energy);
   $('coinNum').textContent=META.bank; $('killNum').textContent=G.kills;
   $('floorNum').textContent='第 '+G.floor+' / '+TOTAL_FLOORS+' 层';
-  $('floorRegion').textContent=FLOOR_NAMES[G.floor-1];
+  $('floorRegion').textContent=dungeonZone(G.floor).name;
   const rune=TavernInventory.runes[P.weapon.rune];
   $('wName').title=rune?rune.build+' · '+rune.text+(runeSet(P.weapon.rune)?' 双武器共鸣已激活。':''):'';
   $('wName').textContent=P.weapon.name+(rune?' · '+rune.name+(runeSet(P.weapon.rune)?' ✦':''):''); $('wName').className='wname '+RARCLS[P.weapon.rar];
