@@ -1011,6 +1011,11 @@ function genFloor(){
   // 房间里散落少量金币/能量
   setupObjective(far);
   if(G.floor===4||G.floor===7) addText(P.x,P.y-35,'小地图：青色补给 · 橙色精英','#ffe4a6');
+  if(G.floor===3){
+    rooms[0].special='shop';
+    for(const r of rooms.slice(1)) if(r.special==='shop') r.special=null;
+    G.merchant={x:P.x+TILE,y:P.y,room:0,used:false};
+  }
   showToast('第 '+G.floor+' / '+TOTAL_FLOORS+' 层 · '+TavernReforged.region(G.floor)[1]);
 }
 /* ================= 每层小目标：限时清房 / 守点 30 秒 / 护送灵体 ================= */
@@ -2523,6 +2528,12 @@ function renderPathChoices(){
     };
     grid.appendChild(b);
   }
+  if(floor===2){
+    $('buffTitle').textContent='第一层已清 · 选择流派';
+    $('buffSub').textContent='下层有成群守卫与圣骑士。连锁清群，破阵打架势，汲能维持续航。';
+    $('btnReroll').hidden=true;
+    return;
+  }
   const extra=SKILLS.filter(skill=>(G.skillTaken[skill.id]||0)<2&&
     (P.weapon.type!=='melee'||skill.id!=='sk4'));
   const skill=extra.length?pick(extra):null;
@@ -2544,6 +2555,7 @@ function renderPathChoices(){
 }
 
 function renderBuffChoices(){
+  $('btnReroll').hidden=false;
   if(G.offerMode==='path'){ renderPathChoices(); return; }
   const isSkill=G.offerMode==='skill';
   const SRC=isSkill?SKILLS:BUFFS;
@@ -2551,7 +2563,7 @@ function renderBuffChoices(){
   G.buffChoices=pool;
   const tt=document.getElementById('buffTitle'), ts=document.getElementById('buffSub');
   if(tt) tt.textContent=isSkill?('⚡ 技能三选一 · 第 '+G.floor+' 层奖励'):'✦ 选择一个天赋';
-  if(ts) ts.textContent=isSkill?'每过两层解锁一次：技能立刻生效、本局内叠加（同一技能最多选 2 次），选一个最爽的打法。':'深入地牢的馈赠，本局内持续生效，可以叠加。';
+  if(ts) ts.textContent=G.floor===3?'第三层入口可购武器。出口由蛮王和两名护卫把守。':isSkill?'每过两层解锁一次：技能立刻生效、本局内叠加（同一技能最多选 2 次），选一个最爽的打法。':'深入地牢的馈赠，本局内持续生效，可以叠加。';
   const grid=document.getElementById('buffGrid'); grid.innerHTML='';
   const comp=[['⚡','能量补偿','所选技能已叠满，回满能量',()=>{ P.energy=P.maxen; }],
               ['🎁','补给补偿','这个'+(isSkill?'技能':'天赋')+'本局已叠满 2 次，改给血包：回满生命与护甲',()=>{ P.hp=P.maxhp; P.armor=P.maxar; }],
@@ -3396,7 +3408,7 @@ function endGame(win){
   $('endIcon').textContent=win?'🏆':'💀';
   $('endTitle').textContent=win?'地牢征服者！':'你倒在了第 '+G.floor+' 层';
   $('endDesc').textContent=win
-    ? '骷髅王在你的'+P.weapon.name+'下化作尘土，'+P.hero.name+'带着 '+G.coinTotal+' 枚金币走出了地牢。这一局的天赋和打法，只属于这一局。'
+    ? '骷髅王在你的'+P.weapon.name+'下化作尘土，'+P.hero.name+'带着 '+G.coinTotal+' 枚金币走出了地牢。可携双武器和三条流派等级继续守卫水晶。'
     : pick(['怪物的数量最终还是压倒了你。','护甲碎裂的那一刻，故事就写好了结局。','地牢不会记住失败者，但宝箱会等下一个人。'])+' 换把武器、换个角色，下一局的房间和掉落全都不一样。';
   $('stFloor').textContent=G.floor+' / '+TOTAL_FLOORS;
   $('stKill').textContent=G.kills;
@@ -3409,7 +3421,7 @@ function endGame(win){
   }
   $('nearbyLoot').hidden=true;
   $('btnEndEndless').textContent=win?'携当前武器进入无尽':'独立开始无尽';
-  $('endMeta').textContent='金库 '+META.bank+' 金币。'+(win?'续战携带 '+[P.weapon.name,P.backup?.name].filter(Boolean).join('、')+'。':'')+(buildLabel()?' 本局强化 '+buildLabel()+'。':'');
+  $('endMeta').textContent='金库 '+META.bank+' 金币。'+(win?'续战携带 '+[P.weapon.name,P.backup?.name].filter(Boolean).join('、')+'。流派继承：'+(TavernReforged.paths.filter(p=>G.pathRanks?.[p.id]).map(p=>p.name+' '+G.pathRanks[p.id]+' 级').join('、')||'无')+'。地牢临时天赋与替代技能在此结算。':'');
   $('stFloor').nextElementSibling.textContent='到达层数';
   $('stKill').nextElementSibling.textContent='击杀怪物';
   $('stCoin').nextElementSibling.textContent='拾取金币';
@@ -3504,7 +3516,7 @@ function tdRecalcHero(){
   b.speed=1+0.08*lv('boots');
   b.rate=Math.pow(0.88,lv('ring'));
   b.vamp=0.12*lv('fang'); b.vampHeal=lv('fang');
-  b.chain=lv('rune');
+  b.chain=lv('rune')+(G.pathRanks?.chain||0);
   b.coin=1+0.2*lv('coin');
   b.enRegen=1+0.25*lv('core');
   b.regen=0.5*lv('dragon');
@@ -3557,7 +3569,7 @@ function startTD(carry=null){
   [[9,5],[20,5],[9,16],[20,16],[14,6],[17,15]].forEach(p=>{ tiles[p[1]*TD_W+p[0]]=1; });
   /* 能量水晶钉在最左边，主角站在它右边守着 */
   const core={x:3.5*TILE, y:11.5*TILE, hp:600, maxhp:600, r:30};
-  G={ td:true, carried:!!carry, floor:1, threats:[], coins:150+(META.ach.includes('td10')?60:0), coinTotal:0, goldEarned:0, kills:0, time:0, state:'play',
+  G={ td:true, carried:!!carry, pathRanks:TavernReforged.loadPathRanks(carry?.pathRanks), floor:1, threats:[], coins:150+(META.ach.includes('td10')?60:0), coinTotal:0, goldEarned:0, kills:0, time:0, state:'play',
       bullets:[], ebullets:[], enemies:[], allies:[], pickups:[], drops:[], chests:[], parts:[], texts:[], slashes:[], rings:[], decals:[], hitmarks:[], fogs:[],
       buffs:{crit:0.1, vamp:0, pierce:0, enRegen:1, speed:1, dmg:1, coin:1, frost:0, rate:1, luck:0},
       combo:0, comboT:0, hitstop:0, banked:true, execT:0, execBoss:null, execZoom:1,
@@ -4349,6 +4361,11 @@ function tdDamage(e,dmg,ang,chain,knock,src,shieldBreak=0){
 }
 function tdKill(e){
   if(e.dead) return; e.dead=true; G.kills++;
+  if(e.lastHit==='p' && G.pathRanks?.flow && P.energy<P.maxen){
+    const gain=Math.min(5*G.pathRanks.flow,P.maxen-P.energy);
+    P.energy+=gain;
+    addText(P.x,P.y-27,'汲能 +'+Math.round(gain),'#9be7ff',11);
+  }
   runeDeath(e);
   if(e.affix==='split'){ for(let si=0;si<2;si++){ const s=tdSpawnEnemy('slime',e); s.x=e.x+rnd(-18,18); s.y=e.y+rnd(-18,18); s.affix=null; } addText(e.x,e.y-22,'分裂！','#7fe8a8'); }
   if(G.waveStats) G.waveStats.kills[e.kind]=(G.waveStats.kills[e.kind]||0)+1;
@@ -5962,7 +5979,7 @@ $('fieldMapClose').onclick=()=>{
 $('btnTDSwitch').onclick=()=>{ swapWeapons(); setTDMore(false); };
 $('btnEndEndless').onclick=()=>{
   if(!G||!['win','dead'].includes(G.state)) return;
-  const carry=G&&!G.td&&G.state==='win'?{hero:P.hero,weapon:P.weapon,backup:P.backup}:null;
+  const carry=G&&!G.td&&G.state==='win'?{hero:P.hero,weapon:P.weapon,backup:P.backup,pathRanks:TavernReforged.loadPathRanks(G.pathRanks)}:null;
   startTD(carry);
 };
 $('btnMenu2').onclick=()=>{ $('endScr').classList.remove('on'); $('hud').classList.remove('on'); $('tdHud').classList.remove('on'); $('tdPanel').classList.remove('on'); $('topBtns').classList.remove('on'); $('menuScr').classList.add('on'); running=false; G=null; setLobbyMode(true); renderMetaShop(); refreshCheckpointUI(); };
