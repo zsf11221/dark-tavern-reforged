@@ -2260,14 +2260,15 @@ function updatePrompt(){
   nearbySignature=signature;
   const rows=$('nearbyRows');
   rows.replaceChildren();
-  nearbyActions.forEach((action,index)=>{
+  nearbyActions.forEach(action=>{
     const row=document.createElement('button');
     row.className='loot-row';
-    row.textContent=action.label;
+    row.textContent=action.label+(action.disabled?' · 已满':'');
     row.disabled=!!action.disabled;
     row.onclick=()=>{
       if(!G||G.td||inLobby||paused) return;
-      const item=nearbyItems()[index];
+      const item=nearbyItems().find(next=>next.type===action.type &&
+        (action.type!=='pickup'||next.o.kind===action.o.kind));
       if(item?.type===action.type&&!item.disabled) doInteract(item);
     };
     rows.appendChild(row);
@@ -5716,13 +5717,17 @@ function renderMetaShop(){
     const card=document.createElement('article');
     const candidate=compareWeapon(w,buffs);
     const verdict=equipped?'':weaponVerdict(current,candidate);
+    const delta=Math.round((candidate.output/current.output-1)*100);
+    const change=delta===0?'持平':(delta>0?'↑':'↓')+Math.abs(delta)+'%';
+    const loss=!equipped&&equippedWeapon.pierce&&!w.pierce?' · 失去穿透':'';
+    const price=owned?'':('<p>持有 '+META.bank+' · 售价 '+cost+' 金币</p>');
     card.className='weapon-shop-card'+(verdict==='持续输出提升'?' is-upgrade':verdict==='输出 ↑ · 耗能 ↑'?' is-tradeoff':'');
     const text=document.createElement('div');
-    text.innerHTML='<h3 class="'+RARCLS[w.rar]+'">'+w.name+' <small>'+RAR[w.rar]+'</small></h3><p>'+w.trait+'</p>'+
+    text.innerHTML='<h3 class="'+RARCLS[w.rar]+'">'+w.name+' <small>'+RAR[w.rar]+'</small></h3>'+
+      '<div class="weapon-compare"><strong>单体持续 '+change+'</strong> '+verdict+'</div><p>'+w.trait+loss+'</p>'+
       '<div class="weapon-compare">单击 '+candidate.hit.toFixed(1)+' · 每秒 '+candidate.shots.toFixed(1)+
       ' 次 · 耗能 '+candidate.energy+(candidate.pellets>1?' · '+candidate.pellets+' 发':'')+'</div>'+
-      '<div class="weapon-compare">持续 '+current.output.toFixed(1)+' → '+candidate.output.toFixed(1)+
-      ' /秒 <span class="compare-label">'+verdict+'</span></div>';
+      price;
     const button=document.createElement('button');
     button.className='ghostbtn';
     button.dataset.weapon=id;

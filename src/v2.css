@@ -310,3 +310,19 @@ body.touch:has(#tdHud.on) #prompt {
   #hud .chip {padding:2px 5px}
   #hud.on ~ #bossBar {width:min(36vw,310px)}
 }
+
+/* Shared interaction feedback for nearby loot and the weapon counter. */
+#nearbyRows .loot-row:enabled:active,
+#weaponShopGrid button:enabled:active {
+  background:#493827;
+  box-shadow:inset 0 2px 4px #100c11;
+}
+#nearbyRows .loot-row:focus-visible,
+#weaponShopGrid button:focus-visible,
+#weaponShopFilters button:focus-visible {
+  outline:2px solid #ffe2a6;
+  outline-offset:-2px;
+}
+#weaponShopGrid .weapon-compare strong {color:#fff1d3}
+#weaponShopGrid .is-upgrade .weapon-compare strong {color:#aff4c2}
+#weaponShopGrid button:disabled {cursor:default}
