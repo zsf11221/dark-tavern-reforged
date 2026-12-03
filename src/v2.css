@@ -260,3 +260,53 @@ body.touch:has(#tdHud.on) #prompt {
 }
 
 #btnTDSwitch[hidden] {display:none!important}
+
+/* Dungeon HUD: group vitals, keep navigation separate from the combat readout. */
+#hud .hud-left {
+  display:grid;
+  grid-template-columns:max-content;
+  gap:0;
+}
+#hud .bar-row {
+  display:grid;
+  grid-template-columns:16px minmax(62px,104px) auto;
+  align-items:center;
+  gap:6px;
+  padding:3px 8px;
+  background:#18151df2;
+  border-inline:1px solid #736047;
+  font-variant-numeric:tabular-nums;
+}
+#hud .bar-row:first-child {padding-top:6px;border-top:2px solid #ab8b58}
+#hud .bar-row:has(#enNum) {padding-bottom:6px;border-bottom:1px solid #736047}
+#hud .bar {width:100%;height:8px;box-sizing:border-box}
+#hud .bar-row:first-child .bar {height:12px}
+#hud .bar-num {color:#fff3db;min-width:4ch}
+#hud #mapToggle {justify-self:start;margin-top:6px}
+#hud #mapToggle:focus-visible {outline:2px solid #ffe8ad;outline-offset:2px}
+#hud .hud-right {
+  display:grid;
+  grid-template-columns:auto auto;
+  gap:3px;
+  align-items:stretch;
+  justify-items:stretch;
+  max-width:min(230px,33vw);
+}
+#hud .hud-right > * {grid-column:1/-1;min-width:0}
+#hud .hud-right > .run-gold {grid-column:1}
+#hud .run-gold + .chip {grid-column:2}
+#hud .chip {justify-content:center;font-variant-numeric:tabular-nums}
+#hud .run-floor {
+  justify-content:space-between;
+  max-width:none;
+  background:#201a20f5;
+  border-top:2px solid #ab8b58;
+  color:#fff3db;
+}
+#hud #weaponBox {min-width:0;padding:4px 7px}
+@media (orientation:landscape) and (max-height:500px) {
+  #hud .bar-row {grid-template-columns:14px 64px auto;padding-block:2px}
+  #hud .hud-right {margin-top:44px;max-width:min(165px,28vw)}
+  #hud .chip {padding:2px 5px}
+  #hud.on ~ #bossBar {width:min(36vw,310px)}
+}
