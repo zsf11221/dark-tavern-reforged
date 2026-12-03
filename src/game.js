@@ -681,6 +681,12 @@ try {
 let storedAutoFire=false;
 try { storedAutoFire=TavernSave.storage().getItem('dark-tavern-attack-mode')==='auto'; } catch {}
 let SETTINGS={autoFire:storedAutoFire, light:renderQuality!=='low', grain:renderQuality==='high', aimAssist:false, quality:renderQuality};
+let shakeMode=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'off':'normal';
+try{
+  const saved=TavernSave.storage().getItem('dark-tavern-camera-shake');
+  if(['normal','low','off'].includes(saved)) shakeMode=saved;
+}catch{}
+function cameraAmplitude(value){return shakeMode==='off'?0:shakeMode==='low'?Math.min(2,value*.25):value}
 const DIFFS={ easy:{ehp:0.8, edmg:0.7, label:'休闲'}, normal:{ehp:1, edmg:1, label:'标准'}, hard:{ehp:1.3, edmg:1.25, label:'挑战'} };
 function DIFF(){ return DIFFS[META.diff]||DIFFS.normal; }
 /* ================= 连斩评级：C(8+) +10%/+6% · A(25+) +26%/+18% · SSS(50+) +45%/+30%，断连 2 秒清零 ================= */
@@ -1471,11 +1477,32 @@ function skillWeaponLink(){
     addText(P.x,P.y-44,'武器联动 · 三连射！',w.color,13); sfx.bow(comboPitch());
   }
 }
+const skillInk={cleric:'#ffe98a',knight:'#7fe8ff',assassin:'#7fe8a8',mage:'#c39bff',beast:'#b7de87',ranger:'#a8e063'};
+function skillCue(kind,x,y,toX=x,toY=y,angle=P.face){
+  if(G.rings.length>=effectBudget().rings) return;
+  G.rings.push({cue:kind,x,y,toX,toY,angle,t:.32,max:.32,color:skillInk[kind]||'#ffe4a7'});
+}
+function drawSkillCue(r){
+  ctx.save(); ctx.translate(r.x,r.y); ctx.rotate(r.angle||0);
+  ctx.globalAlpha=Math.min(1,r.t/.15); ctx.strokeStyle=r.color; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  switch(r.cue){
+    case 'cleric': ctx.moveTo(-7,0);ctx.lineTo(7,0);ctx.moveTo(0,-7);ctx.lineTo(0,7);break;
+    case 'knight': ctx.arc(0,0,26,-.95,.95);ctx.arc(0,0,21,.95,-.95,true);ctx.closePath();break;
+    case 'mage': for(let i=0;i<7;i++){const a=i*Math.PI/3;ctx[i?'lineTo':'moveTo'](24*Math.cos(a),24*Math.sin(a));}break;
+    case 'beast': for(let i=-1;i<=1;i++){ctx.moveTo(i*5-3,4);ctx.lineTo(i*5+2,-5);}break;
+    case 'ranger': ctx.moveTo(-9,-5);ctx.lineTo(0,0);ctx.lineTo(-9,5);break;
+    case 'assassin': ctx.moveTo(0,0);ctx.lineTo(r.toX-r.x,r.toY-r.y);break;
+    case 'pierce': ctx.moveTo(-15,0);ctx.lineTo(15,0);break;
+  }
+  ctx.stroke();ctx.restore();
+}
 function useSkill(){
   if(!P||!G||paused||P.freezeT>0) return;
   if(G.td){ tdSkill(); return; }
   if(P.skillCd>0||G.state!=='play'||G.dying) return;
   const h=P.hero; P.skillCd=h.skillCd; sfx.skill();
+  const originX=P.x,originY=P.y;
   if(P.weapon.rune==='ward'&&h.id==='cleric'){
     P.shieldT=2.5; addRing(P.x,P.y,'#f2d8a0',46);
   }
@@ -1510,10 +1537,13 @@ function useSkill(){
   }
   if(h.id==='ranger'){ /* 追踪猎箭：自动追最近的怪 */
     G.bullets.push({x:P.x+Math.cos(P.face)*16,y:P.y+Math.sin(P.face)*16,vx:Math.cos(P.face)*640,vy:Math.sin(P.face)*640,
-      dmg:27*G.buffs.dmg,r:5,color:'#a8e063',pierce:0,slow:0,burn:0,homing:0.22,poison:0,chain:0,vamp:0,crit:0.15,life:2.2,from:'p',phase:false,wtype:'bow',icon:'hunterbow',
+      hunterSkill:true,dmg:27*G.buffs.dmg,r:5,color:'#a8e063',pierce:0,slow:0,burn:0,homing:0.22,poison:0,chain:0,vamp:0,crit:0.15,life:2.2,from:'p',phase:false,wtype:'bow',icon:'hunterbow',
       wallDist:0,halved:false,extraCost:0,bounce:0,knock:5,px:0,py:0,boomerang:false,traveled:0,returned:false,wallMax:TILE*1.15,summon:false});
     addText(P.x,P.y-26,'追踪猎箭！','#a8e063',14); sfx.bow(comboPitch());
   }
+  if(h.id==='assassin') skillCue(h.id,originX,originY,P.x,P.y,0);
+  else if(h.id==='beast') for(const ally of G.allies.slice(-2)) skillCue(h.id,ally.x,ally.y);
+  else skillCue(h.id,P.x,P.y,P.x,P.y,h.id==='cleric'?0:P.face);
   skillWeaponLink();
 }
 
@@ -1569,6 +1599,15 @@ function drawThreats(offsetX,offsetY){
     ctx.fillStyle='rgba(227,69,49,'+(.14+.14*progress)+')';
     ctx.strokeStyle='#ffad6f'; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.arc(mark.x,mark.y,mark.r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    if(dist2(P,mark)<mark.r**2){
+      ctx.strokeStyle='#fff1c6';ctx.lineWidth=3;
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a);
+        const x=mark.x+dx*mark.r,y=mark.y+dy*mark.r;
+        ctx.beginPath();ctx.moveTo(x-dx*6-dy*4,y-dy*6+dx*4);
+        ctx.lineTo(x,y);ctx.lineTo(x-dx*6+dy*4,y-dy*6-dx*4);ctx.stroke();
+      }
+    }
     ctx.strokeStyle='#ffd9a0'; ctx.lineWidth=3;
     ctx.beginPath(); ctx.arc(mark.x,mark.y,mark.r-6,-Math.PI/2,progress*Math.PI*2-Math.PI/2); ctx.stroke();
   }
@@ -2227,14 +2266,13 @@ function stepBullets(arr,dt,isPlayer){
           if(b.frostBurst&&Math.random()<0.3){ addRing(e.x,e.y,'#7fd8ff',74); burst(e.x,e.y,10,'#7fd8ff');
             G.enemies.slice().forEach(o=>{ if(!o.dead&&o!==e&&dist2(o,e)<74*74){ o.slowT=Math.max(o.slowT,1.6); damageEnemy(o,b.dmg*0.4,Math.atan2(o.y-e.y,o.x-e.x),0,2); } });
             addText(e.x,e.y-e.r-24,'寒霜爆裂！','#7fd8ff',12); }
-          /* 法杖命中：电弧向旁边两个怪分叉（只是看得见的闪电分叉，伤害走闪电链） */
-          if(b.wtype==='staff'){ let fk=0; G.enemies.forEach(o=>{ if(fk<2&&o!==e&&!o.dead&&dist2(o,e)<105*105){ fk++; G.parts.push({kind:'arc',x:e.x,y:e.y-e.r*0.4,x2:o.x,y2:o.y-o.r*0.4,t:0.15,max:0.15}); } }); }
           /* 爆炸类（技能「爆裂弹丸」/ 联动火球）：落点范围溅射 */
           { const spl=b.splash||G.buffs.splash||0;
             if(spl>0){ burst(e.x,e.y,10,'#ffb84d'); addRing(e.x,e.y,'#ff8a5c',spl);
               G.enemies.forEach(o=>{ if(!o.dead&&o!==e&&dist2(o,e)<spl*spl) damageEnemy(o,b.dmg*0.45,Math.atan2(o.y-e.y,o.x-e.x),0,3); }); } }
           if(b.vamp&&Math.random()<b.vamp&&P.hp<P.maxhp){ P.hp++; addText(P.x,P.y-24,'吸血 +1','#ff8a9d'); }
-          if(b.pierce>0){ b.pierce--; } else kill=true;
+          if(b.hunterSkill) skillCue('ranger',e.x,e.y,e.x,e.y,Math.atan2(b.vy,b.vx));
+          if(b.pierce>0){ skillCue('pierce',e.x,e.y,e.x,e.y,Math.atan2(b.vy,b.vx)); b.pierce--; } else kill=true;
           break;
         }
       }
@@ -2586,7 +2624,8 @@ function draw(){
   useV2Tiles();
   LIGHTS=[];
   const th=THEMES[G.floor-1], tex=TEX[G.floor-1];
-  const shx=rnd(-cam.shake,cam.shake), shy=rnd(-cam.shake,cam.shake);
+  const amplitude=cameraAmplitude(cam.shake);
+  const shx=rnd(-amplitude,amplitude), shy=rnd(-amplitude,amplitude);
   const ox=-cam.x+shx, oy=-cam.y+shy;
   ctx.fillStyle='#08070f'; ctx.fillRect(0,0,VW,VH);
   if(G.floor===TOTAL_FLOORS) drawBloodMoon(VW-84,72,27);
@@ -2864,6 +2903,7 @@ function draw(){
   });
   // 击打冲击环：命中扩散一圈，暴击/击杀更大更亮
   G.rings.forEach(r=>{
+    if(r.cue){drawSkillCue(r);return;}
     const k=1-r.t/r.max;
     ctx.globalAlpha=(1-k)*0.8; ctx.strokeStyle=r.color; ctx.lineWidth=2.5*(1-k)+0.6;
     ctx.beginPath(); ctx.arc(r.x,r.y,6+k*r.maxR,0,6.29); ctx.stroke();
@@ -4469,6 +4509,7 @@ function tdSkillWeaponLink(){
 function tdSkill(){
   if(P.skillCd>0||G.state!=='play'||P.dead) return;
   const h=P.hero; P.skillCd=h.skillCd; sfx.skill();
+  const originX=P.x,originY=P.y;
   if(P.weapon.rune==='ward'&&h.id==='cleric'){
     P.shieldT=2.5; addRing(P.x,P.y,'#f2d8a0',46);
   }
@@ -4493,9 +4534,12 @@ function tdSkill(){
   if(h.id==='mage'){ P.circle={x:P.x,y:P.y,r:76,t:10}; addRing(P.x,P.y,'#c39bff',76); addText(P.x,P.y-26,'星辉法阵展开！','#c39bff',14); burst(P.x,P.y,12,'#c39bff'); }
   if(h.id==='ranger'){
     G.bullets.push({x:P.x+Math.cos(P.face)*16,y:P.y+Math.sin(P.face)*16,vx:Math.cos(P.face)*640,vy:Math.sin(P.face)*640,
-      dmg:27*G.buffs.dmg,r:5,color:'#a8e063',pierce:0,slow:0,burn:0,homing:0.22,poison:0,chain:0,vamp:0,crit:0.15,life:2.2,from:'p',wtype:'bow',icon:'hunterbow',knock:5,splash:0,boomerang:false,traveled:0,returned:false,summon:false,wallMax:TILE*1.15,phase:false});
+      hunterSkill:true,dmg:27*G.buffs.dmg,r:5,color:'#a8e063',pierce:0,slow:0,burn:0,homing:0.22,poison:0,chain:0,vamp:0,crit:0.15,life:2.2,from:'p',wtype:'bow',icon:'hunterbow',knock:5,splash:0,boomerang:false,traveled:0,returned:false,summon:false,wallMax:TILE*1.15,phase:false});
     addText(P.x,P.y-26,'追踪猎箭！','#a8e063',14); sfx.bow(comboPitch());
   }
+  if(h.id==='assassin') skillCue(h.id,originX,originY,P.x,P.y,0);
+  else if(h.id==='beast') for(const ally of G.allies.slice(-2)) skillCue(h.id,ally.x,ally.y);
+  else skillCue(h.id,P.x,P.y,P.x,P.y,h.id==='cleric'?0:P.face);
   tdSkillWeaponLink();
 }
 function tdStepBullets(dt){
@@ -4560,7 +4604,8 @@ function tdStepBullets(dt){
               G.enemies.slice().forEach(o=>{ if(!o.dead&&o!==e&&dist2(o,e)<74*74){ o.slowT=Math.max(o.slowT,1.6); tdDamage(o,b.dmg*0.4,Math.atan2(o.y-e.y,o.x-e.x),0,2,b.from); } }); }
             if(b.vamp&&Math.random()<b.vamp&&P.hp<P.maxhp&&!P.dead){ P.hp++; addText(P.x,P.y-24,'吸血 +1','#ff8a9d'); }
           }
-          if(b.pierce>0){ b.pierce--; } else kill=true;
+          if(b.hunterSkill) skillCue('ranger',e.x,e.y,e.x,e.y,Math.atan2(b.vy,b.vx));
+          if(b.pierce>0){ skillCue('pierce',e.x,e.y,e.x,e.y,Math.atan2(b.vy,b.vx)); b.pierce--; } else kill=true;
           break;
         }
       }
@@ -5225,7 +5270,8 @@ function drawTD(){
   LIGHTS=[];
   const waveIdx=clamp(Math.max(1,G.wave),1,10)-1;
   const th=THEMES[waveIdx], tex=TEX[waveIdx];
-  const shx=rnd(-cam.shake,cam.shake), shy=rnd(-cam.shake,cam.shake);
+  const amplitude=cameraAmplitude(cam.shake);
+  const shx=rnd(-amplitude,amplitude), shy=rnd(-amplitude,amplitude);
   /* 场外背景：深空渐变 + 微光尘点，不再是纯黑 void */
   const bgG=ctx.createRadialGradient(VW/2,VH/2,80,VW/2,VH/2,Math.max(VW,VH)*0.75);
   bgG.addColorStop(0,'#171226'); bgG.addColorStop(0.55,'#0e0b1a'); bgG.addColorStop(1,'#05040a');
@@ -5509,6 +5555,7 @@ function drawTD(){
     ctx.globalAlpha=Math.max(0,p.t/p.max); ctx.fillStyle=p.color; ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size); ctx.globalAlpha=1;
   });
   G.rings.forEach(r=>{
+    if(r.cue){drawSkillCue(r);return;}
     const k=1-r.t/r.max;
     ctx.globalAlpha=(1-k)*0.8; ctx.strokeStyle=r.color; ctx.lineWidth=2.5*(1-k)+0.6;
     ctx.beginPath(); ctx.arc(r.x,r.y,6+k*r.maxR,0,6.29); ctx.stroke(); ctx.globalAlpha=1;
@@ -5936,6 +5983,7 @@ function syncSetBtns(){
   syncAttackMode();
   const ab2=$('setAimBtn'); if(ab2) ab2.textContent=SETTINGS.aimAssist?'已开 · 点关闭':'已关 · 点开启';
   $('setLightBtn').textContent=SETTINGS.light?'已开 · 点关闭':'已关 · 点开启';
+  $('setShakeBtn').textContent={normal:'标准',low:'轻微',off:'关闭'}[shakeMode];
   $('setGrainBtn').textContent=SETTINGS.grain?'已开 · 点关闭':'已关 · 点开启';
 }
 function openSettings(){ if(G&&G.state==='play'&&!inLobby) paused=true; syncSetBtns(); $('setScr').classList.add('on'); }
@@ -5948,6 +5996,11 @@ $('setSoundBtn').onclick=()=>{ toggleSound(); };
 $('setAutoBtn').onclick=toggleAttackMode;
 const _aimBtn=$('setAimBtn'); if(_aimBtn) _aimBtn.onclick=function(){ SETTINGS.aimAssist=!SETTINGS.aimAssist; syncSetBtns(); showToast('瞄准吸附：'+(SETTINGS.aimAssist?'开（轻微修正方向）':'关（纯手动瞄准）')); beep(660,0.06,'square',0.03); };
 $('setLightBtn').onclick=function(){ SETTINGS.light=!SETTINGS.light; syncSetBtns(); beep(660,0.06,'square',0.03); };
+$('setShakeBtn').onclick=()=>{
+  shakeMode={normal:'low',low:'off',off:'normal'}[shakeMode];
+  try{TavernSave.storage().setItem('dark-tavern-camera-shake',shakeMode)}catch{}
+  syncSetBtns();
+};
 $('setGrainBtn').onclick=function(){ SETTINGS.grain=!SETTINGS.grain; syncSetBtns(); beep(660,0.06,'square',0.03); };
 syncSoundBtns();
 function setTDMore(open){
