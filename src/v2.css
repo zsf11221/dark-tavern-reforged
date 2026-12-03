@@ -326,3 +326,27 @@ body.touch:has(#tdHud.on) #prompt {
 #weaponShopGrid .weapon-compare strong {color:#fff1d3}
 #weaponShopGrid .is-upgrade .weapon-compare strong {color:#aff4c2}
 #weaponShopGrid button:disabled {cursor:default}
+
+#menuScr .mode-endless {animation:none;box-shadow:inset 0 1px #806242}
+#menuScr #v2Subtitle {letter-spacing:.08em}
+#pauseScr .sub:empty {display:none}
+#setScr summary {cursor:pointer;color:#f3d5a4;padding:8px 0}
+#setScr details[open] summary {margin-bottom:6px}
+#buffGrid .buff-card {padding:10px;min-width:0;text-align:left}
+#buffGrid .bi {font-size:18px}
+#buffGrid .bn {margin-top:2px}
+#buffGrid .bd {line-height:1.45;overflow-wrap:anywhere}
+:is(#pauseScr,#setScr,#buffScr) .sheet {
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);
+  overflow-y:auto;box-sizing:border-box;overscroll-behavior:contain;
+}
+:is(#menuScr,#pauseScr,#setScr,#buffScr) :is(button,summary,select):focus-visible {
+  outline:2px solid #ffe2a6;outline-offset:-2px;
+}
+:is(#menuScr,#pauseScr,#setScr,#buffScr) button:enabled:active {box-shadow:inset 0 2px 6px #130e13}
+@media (orientation:landscape) and (max-height:500px) {
+  #setScr .set-row {margin-top:4px;padding:3px 8px}
+  #setScr .set-row button {min-height:36px}
+  #buffScr .sheet {padding:10px 14px}
+  #pauseScr .sheet {gap:5px}
+}
