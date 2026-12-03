@@ -3329,10 +3329,10 @@ function drawMinimap(canvas=$('minimap')){
 
 /* ================= 新手分步引导（第一局第 1 层，四步走完就不再打扰） ================= */
 const GUIDE_STEPS=[
-  '👣 引导 1/4：用 WASD / 方向键 / 左摇杆移动，先在营地和第 1 层走一走',
-  '🎯 引导 2/4：按住鼠标左键（手机：右摇杆推向怪）瞄准开火，打倒第一只怪',
+  '👣 引导 1/4：移动一段距离，探索墓道',
+  '🎯 引导 2/4：瞄准敌人开火，击败第一只怪',
   '💰 引导 3/4：拾取怪物掉落的金币，去武器商店看看',
-  '🧰 引导 4/4：靠近宝箱 / 地上的武器按 E 互动；清掉出口房的怪，踩上裂隙去下一层'
+  '🧰 引导 4/4：清掉出口房的怪，踏入裂隙前往下一层'
 ];
 function updateGuide(dt){
   const el=$('guideTip'); if(!el) return;
@@ -3441,7 +3441,7 @@ function togglePause(force){
   $('runBuild').textContent=G.td?'':buildLabel();
   if(paused) $('pauseInfo').textContent = G.td
     ? P.hero.name+' · 无尽塔防第 '+G.wave+' 波 · 已守住 '+G.waveDone+' 波 · 击杀 '+G.kills+' · 金币 '+G.coins+'\n能量水晶 '+Math.ceil(G.core.hp)+'/'+G.core.maxhp+' · 最高纪录 '+META.tdBest+' 波'
-    : P.hero.name+' · 第 '+G.floor+' 层 · 击杀 '+G.kills+' · 金币 '+META.bank+' · 武器：'+P.weapon.name+'\n路线 1-2-3-4-5-6-7-8-9-10：已过 '+(G.floor-1)+' 层，当前「'+FLOOR_NAMES[G.floor-1]+'」，终点第 10 层「骷髅王座」';
+    : P.hero.name+' · 第 '+G.floor+' 层 · 击杀 '+G.kills+' · 金币 '+META.bank+' · 武器：'+P.weapon.name+'\n'+dungeonZone(G.floor).name+' · '+FLOOR_NAMES[G.floor-1];
 }
 
 /* ================= 无尽模式 · 塔防防守 =================
@@ -5965,7 +5965,7 @@ $('mapToggle').onclick=()=>{
   if(!G||G.td||inLobby||paused||G.state!=='play') return;
   paused=true;
   $('nearbyLoot').hidden=true;
-  $('fieldMapTitle').textContent='第 '+G.floor+' 层 · '+FLOOR_NAMES[G.floor-1];
+  $('fieldMapTitle').textContent='第 '+G.floor+' 层 · '+dungeonZone(G.floor).name+' · '+FLOOR_NAMES[G.floor-1];
   drawMinimap($('fieldMapCanvas'));
   $('fieldMap').classList.add('on');
   $('fieldMapClose').focus();
